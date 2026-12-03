@@ -5,6 +5,7 @@ import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -17,6 +18,7 @@ import org.example.cocktailcraft.use_case.profile.ProfileOutputData;
 import org.example.cocktailcraft.view.profile.ProfileView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,7 +114,10 @@ public class ProfileViewTest {
                     new ProfileOutputData(
                             "bob",
                             List.of("Item C"),
-                            List.of("Recipe B")
+                            List.of(
+                                    new ProfileRecipeSummary(
+                                            "recipe-2", "Recipe B")
+                            )
                     )
             );
 
@@ -220,11 +225,171 @@ public class ProfileViewTest {
         });
     }
 
+    @Test
+    void viewDetailsButtonInitiallyDisabledTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final ProfileViewModel viewModel =
+                    new ProfileViewModel();
+
+            final ProfileView view =
+                    new ProfileView(viewModel);
+
+            final JButton detailsButton =
+                    findButton(view, "View Details");
+
+            assertFalse(detailsButton.isEnabled());
+
+            final ProfilePresenter presenter =
+                    new ProfilePresenter(viewModel);
+
+            presenter.prepareSuccessView(createOutputData());
+
+            assertFalse(detailsButton.isEnabled());
+        });
+    }
+
+    @Test
+    void viewDetailsSelectionTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final ProfileViewModel viewModel =
+                    new ProfileViewModel();
+
+            final ProfileView view =
+                    new ProfileView(viewModel);
+
+            final ProfilePresenter presenter =
+                    new ProfilePresenter(viewModel);
+
+            final AtomicReference<String> selectedRecipeId =
+                    new AtomicReference<>();
+
+            view.setViewDetailsAction(selectedRecipeId::set);
+
+            presenter.prepareSuccessView(createOutputData());
+
+            final List<JList<?>> lists = new ArrayList<>();
+            collectLists(view, lists);
+
+            assertEquals(2, lists.size());
+
+            final JList<?> recipeList = lists.get(1);
+
+            final JButton detailsButton =
+                    findButton(view, "View Details");
+
+            assertFalse(detailsButton.isEnabled());
+
+            recipeList.setSelectedIndex(0);
+
+            assertTrue(detailsButton.isEnabled());
+
+            detailsButton.doClick();
+
+            assertEquals("recipe-1", selectedRecipeId.get());
+
+            recipeList.clearSelection();
+
+            assertFalse(detailsButton.isEnabled());
+        });
+    }
+
+    @Test
+    void duplicateRecipeSelectionTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final ProfileViewModel viewModel =
+                    new ProfileViewModel();
+
+            final ProfileView view =
+                    new ProfileView(viewModel);
+
+            final ProfilePresenter presenter =
+                    new ProfilePresenter(viewModel);
+
+            final AtomicReference<String> selectedRecipeId =
+                    new AtomicReference<>();
+
+            view.setViewDetailsAction(selectedRecipeId::set);
+
+            presenter.prepareSuccessView(
+                    new ProfileOutputData(
+                            "alice",
+                            List.of(),
+                            List.of(
+                                    new ProfileRecipeSummary(
+                                            "recipe-1", "Recipe A"),
+                                    new ProfileRecipeSummary(
+                                            "recipe-2", "Recipe A")
+                            )
+                    )
+            );
+
+            final List<JList<?>> lists = new ArrayList<>();
+            collectLists(view, lists);
+
+            assertEquals(2, lists.size());
+
+            final JList<?> recipeList = lists.get(1);
+
+            final JButton detailsButton =
+                    findButton(view, "View Details");
+
+            recipeList.setSelectedIndex(0);
+            detailsButton.doClick();
+
+            assertEquals("recipe-1", selectedRecipeId.get());
+
+            recipeList.setSelectedIndex(1);
+            detailsButton.doClick();
+
+            assertEquals("recipe-2", selectedRecipeId.get());
+        });
+    }
+
+    @Test
+    void clearSelectionAfterFailureTest() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            final ProfileViewModel viewModel =
+                    new ProfileViewModel();
+
+            final ProfileView view =
+                    new ProfileView(viewModel);
+
+            final ProfilePresenter presenter =
+                    new ProfilePresenter(viewModel);
+
+            presenter.prepareSuccessView(createOutputData());
+
+            final List<JList<?>> lists = new ArrayList<>();
+            collectLists(view, lists);
+
+            assertEquals(2, lists.size());
+
+            final JList<?> recipeList = lists.get(1);
+
+            final JButton detailsButton =
+                    findButton(view, "View Details");
+
+            recipeList.setSelectedIndex(0);
+
+            assertTrue(detailsButton.isEnabled());
+
+            presenter.prepareFailView(
+                    "Unable to load profile information.");
+
+            assertFalse(detailsButton.isEnabled());
+            assertTrue(recipeList.isSelectionEmpty());
+            assertEquals(0, recipeList.getModel().getSize());
+        });
+    }
+
     private ProfileOutputData createOutputData() {
         return new ProfileOutputData(
                 "alice",
                 List.of("Item A", "Item B"),
-                List.of("Recipe A")
+                List.of(
+                        new ProfileRecipeSummary(
+                                "recipe-1", "Recipe A")
+                )
         );
     }
 
@@ -253,8 +418,17 @@ public class ProfileViewTest {
         final List<String> contents = new ArrayList<>();
 
         for (int i = 0; i < list.getModel().getSize(); i++) {
-            contents.add(
-                    list.getModel().getElementAt(i).toString());
+            final Object element =
+                    list.getModel().getElementAt(i);
+
+            if (element instanceof ProfileRecipeSummary) {
+                final ProfileRecipeSummary summary =
+                        (ProfileRecipeSummary) element;
+
+                contents.add(summary.getRecipeName());
+            } else {
+                contents.add(element.toString());
+            }
         }
 
         return contents;

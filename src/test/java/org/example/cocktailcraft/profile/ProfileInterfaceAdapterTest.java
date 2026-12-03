@@ -2,6 +2,7 @@ package org.example.cocktailcraft.profile;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.example.cocktailcraft.interface_adapter.profile.ProfileController;
 import org.example.cocktailcraft.interface_adapter.profile.ProfilePresenter;
@@ -9,12 +10,16 @@ import org.example.cocktailcraft.interface_adapter.profile.ProfileState;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModel;
 import org.example.cocktailcraft.use_case.profile.ProfileInputBoundary;
 import org.example.cocktailcraft.use_case.profile.ProfileOutputData;
+import org.example.cocktailcraft.use_case.profile.ProfileInputData;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 
 public class ProfileInterfaceAdapterTest {
 
@@ -22,15 +27,23 @@ public class ProfileInterfaceAdapterTest {
     void controllerExecuteTest() {
         final AtomicInteger executeCount = new AtomicInteger();
 
-        final ProfileInputBoundary interactor =
-                () -> executeCount.incrementAndGet();
+        final AtomicReference<ProfileInputData> receivedInputData =
+                new AtomicReference<>();
+
+        final ProfileInputBoundary interactor = inputData -> {
+            receivedInputData.set(inputData);
+            executeCount.incrementAndGet();
+        };
 
         final ProfileController controller =
                 new ProfileController(interactor);
 
-        controller.execute();
+        controller.execute("user-1");
 
         assertEquals(1, executeCount.get());
+        assertNotNull(receivedInputData.get());
+        assertEquals("user-1",
+                receivedInputData.get().getUserId());
     }
 
     @Test
@@ -58,8 +71,13 @@ public class ProfileInterfaceAdapterTest {
             assertEquals("alice", state.getUsername());
             assertEquals(List.of("Item A"),
                     state.getFavouriteNames());
-            assertEquals(List.of("Recipe A"),
-                    state.getCustomRecipeNames());
+            assertEquals(1, state.getCustomRecipes().size());
+
+            assertEquals("recipe-1",
+                    state.getCustomRecipes().get(0).getRecipeId());
+
+            assertEquals("Recipe A",
+                    state.getCustomRecipes().get(0).getRecipeName());
             assertTrue(state.isProfileSuccessful());
             assertEquals("", state.getErrorMessage());
 
@@ -87,7 +105,7 @@ public class ProfileInterfaceAdapterTest {
 
             assertEquals("", state.getUsername());
             assertTrue(state.getFavouriteNames().isEmpty());
-            assertTrue(state.getCustomRecipeNames().isEmpty());
+            assertTrue(state.getCustomRecipes().isEmpty());
             assertFalse(state.isProfileSuccessful());
 
             assertEquals(
@@ -129,7 +147,7 @@ public class ProfileInterfaceAdapterTest {
         assertNotSame(previousState, currentState);
         assertEquals("", currentState.getUsername());
         assertTrue(currentState.getFavouriteNames().isEmpty());
-        assertTrue(currentState.getCustomRecipeNames().isEmpty());
+        assertTrue(currentState.getCustomRecipes().isEmpty());
         assertFalse(currentState.isProfileSuccessful());
 
         assertEquals(
@@ -161,8 +179,13 @@ public class ProfileInterfaceAdapterTest {
         assertEquals("alice", state.getUsername());
         assertEquals(List.of("Item A"),
                 state.getFavouriteNames());
-        assertEquals(List.of("Recipe A"),
-                state.getCustomRecipeNames());
+        assertEquals(1, state.getCustomRecipes().size());
+
+        assertEquals("recipe-1",
+                state.getCustomRecipes().get(0).getRecipeId());
+
+        assertEquals("Recipe A",
+                state.getCustomRecipes().get(0).getRecipeName());
         assertEquals("", state.getErrorMessage());
         assertTrue(state.isProfileSuccessful());
     }
@@ -222,14 +245,17 @@ public class ProfileInterfaceAdapterTest {
         return new ProfileOutputData(
                 "alice",
                 List.of("Item A"),
-                List.of("Recipe A")
+                List.of(
+                        new ProfileRecipeSummary(
+                                "recipe-1", "Recipe A")
+                )
         );
     }
 
     private void assertEmptyState(ProfileState state) {
         assertEquals("", state.getUsername());
         assertTrue(state.getFavouriteNames().isEmpty());
-        assertTrue(state.getCustomRecipeNames().isEmpty());
+        assertTrue(state.getCustomRecipes().isEmpty());
         assertEquals("", state.getErrorMessage());
         assertFalse(state.isProfileSuccessful());
     }

@@ -32,7 +32,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
     }
 
     @Override
-    public void execute() {
+    public void execute(ProfileInputData inputData) {
         final String currentUserId =
                 sessionDataAccess.getCurrentUserId();
 
@@ -42,18 +42,27 @@ public class ProfileInteractor implements ProfileInputBoundary {
             return;
         }
 
-        final User user = userDataAccess.get(currentUserId);
-
-        if (user == null) {
+        if (inputData == null
+                || !currentUserId.equals(inputData.getUserId())) {
             profilePresenter.prepareFailView(
-                    "User account not found.");
+                    "Unable to load profile information.");
             return;
         }
 
+        final String requestedUserId = inputData.getUserId();
+
         final List<String> favouriteNames = new ArrayList<>();
-        final List<String> customRecipeNames = new ArrayList<>();
+        final List<ProfileRecipeSummary> customRecipes = new ArrayList<>();
 
         try {
+            final User user = userDataAccess.get(requestedUserId);
+
+            if (user == null) {
+                profilePresenter.prepareFailView(
+                        "User account not found.");
+                return;
+            }
+
             for (String cocktailId : user.getFavourite()) {
                 final Cocktail cocktail =
                         catalogDataAccess.get(cocktailId);
@@ -64,23 +73,25 @@ public class ProfileInteractor implements ProfileInputBoundary {
             }
 
             for (CustomRecipe recipe :
-                    recipeDataAccess.findByOwnerId(currentUserId)) {
-                customRecipeNames.add(recipe.getName());
+                    recipeDataAccess.findByOwnerId(requestedUserId)) {
+
+                customRecipes.add(new ProfileRecipeSummary(
+                        recipe.getId(),
+                        recipe.getName()
+                ));
             }
+
+            final ProfileOutputData outputData = new ProfileOutputData(
+                    user.getName(),
+                    favouriteNames,
+                    customRecipes
+            );
+
+            profilePresenter.prepareSuccessView(outputData);
 
         } catch (IOException | RuntimeException exception) {
             profilePresenter.prepareFailView(
                     "Unable to load profile information.");
-            return;
         }
-
-        final ProfileOutputData outputData =
-                new ProfileOutputData(
-                        user.getName(),
-                        favouriteNames,
-                        customRecipeNames
-                );
-
-        profilePresenter.prepareSuccessView(outputData);
     }
 }

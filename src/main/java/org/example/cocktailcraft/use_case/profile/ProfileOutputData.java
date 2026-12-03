@@ -6,14 +6,14 @@ public class ProfileOutputData {
 
     private final String username;
     private final List<String> favouriteNames;
-    private final List<String> customRecipeNames;
+    private final List<ProfileRecipeSummary> customRecipes;
 
     public ProfileOutputData(String username,
                              List<String> favouriteNames,
-                             List<String> customRecipeNames) {
+                             List<ProfileRecipeSummary> customRecipes) {
         this.username = username;
         this.favouriteNames = List.copyOf(favouriteNames);
-        this.customRecipeNames = List.copyOf(customRecipeNames);
+        this.customRecipes = List.copyOf(customRecipes);
     }
 
     public String getUsername() {
@@ -24,7 +24,7 @@ public class ProfileOutputData {
         return favouriteNames;
     }
 
-    public List<String> getCustomRecipeNames() {
-        return customRecipeNames;
+    public List<ProfileRecipeSummary> getCustomRecipes() {
+        return customRecipes;
     }
 }

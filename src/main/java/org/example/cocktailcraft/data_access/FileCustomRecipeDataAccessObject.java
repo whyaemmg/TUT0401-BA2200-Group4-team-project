@@ -18,10 +18,12 @@ import com.google.gson.JsonParseException;
 import org.example.cocktailcraft.entity.CustomRecipe;
 import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
+import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDataAccessInterface;
 
 public class FileCustomRecipeDataAccessObject
         implements CustomizeDataAccessInterface,
-        ProfileRecipeDataAccessInterface {
+        ProfileRecipeDataAccessInterface,
+        ViewCustomRecipeDataAccessInterface {
 
     private final Path filePath;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();

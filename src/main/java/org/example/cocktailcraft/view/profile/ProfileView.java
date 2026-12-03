@@ -3,6 +3,9 @@ package org.example.cocktailcraft.view.profile;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
@@ -12,12 +15,15 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.ListSelectionModel;
 
 import org.example.cocktailcraft.interface_adapter.profile.ProfileState;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModel;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModelListener;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
 
 
 public class ProfileView extends JPanel
@@ -32,14 +38,19 @@ public class ProfileView extends JPanel
     private final DefaultListModel<String> favouriteModel =
             new DefaultListModel<>();
 
-    private final DefaultListModel<String> customRecipeModel =
-            new DefaultListModel<>();
+    private final DefaultListModel<ProfileRecipeSummary>
+            customRecipeModel = new DefaultListModel<>();
+
+    private final JList<ProfileRecipeSummary> customRecipeList =
+            new JList<>(customRecipeModel);
 
     private final JButton backButton;
     private final JButton logoutButton;
+    private final JButton viewDetailsButton;
 
     private Runnable backAction = () -> { };
     private Runnable logoutAction = () -> { };
+    private Consumer<String> viewDetailsAction = recipeId -> { };
 
     public ProfileView(ProfileViewModel profileViewModel) {
         this(profileViewModel, new I18n(Language.ENGLISH));
@@ -58,6 +69,11 @@ public class ProfileView extends JPanel
         logoutButton = new JButton(
                 i18n.text("account.logout"));
 
+        viewDetailsButton = new JButton(
+                i18n.text("profile.view.details"));
+
+        viewDetailsButton.setEnabled(false);
+
         setBorder(BorderFactory.createEmptyBorder(
                 15, 15, 15, 15));
 
@@ -70,6 +86,9 @@ public class ProfileView extends JPanel
 
         logoutButton.addActionListener(
                 event -> logoutAction.run());
+
+        viewDetailsButton.addActionListener(
+                event -> openSelectedRecipe());
 
         profileViewModel.addListener(this);
 
@@ -100,8 +119,45 @@ public class ProfileView extends JPanel
         final JList<String> favouriteList =
                 new JList<>(favouriteModel);
 
-        final JList<String> customRecipeList =
-                new JList<>(customRecipeModel);
+        customRecipeList.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        final DefaultListCellRenderer renderer =
+                new DefaultListCellRenderer();
+
+        customRecipeList.setCellRenderer(
+                (list, value, index, isSelected, cellHasFocus) ->
+                        renderer.getListCellRendererComponent(
+                                list,
+                                value == null ? "" : value.getRecipeName(),
+                                index,
+                                isSelected,
+                                cellHasFocus
+                        ));
+
+        customRecipeList.addListSelectionListener(event ->
+                viewDetailsButton.setEnabled(
+                        customRecipeList.getSelectedValue() != null));
+
+        customRecipeList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2
+                        && event.getButton() == MouseEvent.BUTTON1) {
+
+                    final int index =
+                            customRecipeList.locationToIndex(
+                                    event.getPoint());
+
+                    if (index >= 0
+                            && customRecipeList.getCellBounds(index, index)
+                            .contains(event.getPoint())) {
+                        customRecipeList.setSelectedIndex(index);
+                        openSelectedRecipe();
+                    }
+                }
+            }
+        });
 
         final JScrollPane favouriteScroll =
                 new JScrollPane(favouriteList);
@@ -130,6 +186,7 @@ public class ProfileView extends JPanel
         final JPanel buttons = new JPanel(
                 new FlowLayout(FlowLayout.CENTER));
 
+        buttons.add(viewDetailsButton);
         buttons.add(backButton);
         buttons.add(logoutButton);
 
@@ -158,9 +215,12 @@ public class ProfileView extends JPanel
             favouriteModel.addElement(name);
         }
 
-        for (String name : state.getCustomRecipeNames()) {
-            customRecipeModel.addElement(name);
+        for (ProfileRecipeSummary recipe : state.getCustomRecipes()) {
+            customRecipeModel.addElement(recipe);
         }
+
+        customRecipeList.clearSelection();
+        viewDetailsButton.setEnabled(false);
 
         if (state.getErrorMessage().isEmpty()) {
             errorLabel.setText(" ");
@@ -170,6 +230,19 @@ public class ProfileView extends JPanel
         }
     }
 
+    private void openSelectedRecipe() {
+        final ProfileRecipeSummary selectedRecipe =
+                customRecipeList.getSelectedValue();
+
+        if (selectedRecipe != null) {
+            viewDetailsAction.accept(
+                    selectedRecipe.getRecipeId());
+        }
+    }
+
+    public void setViewDetailsAction(Consumer<String> action) {
+        this.viewDetailsAction = action;
+    }
 
     public void setBackAction(Runnable action) {
         this.backAction = action;

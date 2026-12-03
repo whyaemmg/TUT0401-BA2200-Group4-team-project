@@ -2,11 +2,13 @@ package org.example.cocktailcraft.interface_adapter.profile;
 
 import java.util.List;
 
+import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
+
 public class ProfileState {
 
     private String username = "";
     private List<String> favouriteNames = List.of();
-    private List<String> customRecipeNames = List.of();
+    private List<ProfileRecipeSummary> customRecipes = List.of();
     private String errorMessage = "";
     private boolean profileSuccessful;
 
@@ -26,12 +28,13 @@ public class ProfileState {
         this.favouriteNames = List.copyOf(favouriteNames);
     }
 
-    public List<String> getCustomRecipeNames() {
-        return customRecipeNames;
+    public List<ProfileRecipeSummary> getCustomRecipes() {
+        return customRecipes;
     }
 
-    public void setCustomRecipeNames(List<String> customRecipeNames) {
-        this.customRecipeNames = List.copyOf(customRecipeNames);
+    public void setCustomRecipes(
+            List<ProfileRecipeSummary> customRecipes) {
+        this.customRecipes = List.copyOf(customRecipes);
     }
 
     public String getErrorMessage() {

@@ -1,6 +1,7 @@
 package org.example.cocktailcraft.interface_adapter.profile;
 
 import org.example.cocktailcraft.use_case.profile.ProfileInputBoundary;
+import org.example.cocktailcraft.use_case.profile.ProfileInputData;
 
 public class ProfileController {
 
@@ -10,7 +11,10 @@ public class ProfileController {
         this.profileInteractor = profileInteractor;
     }
 
-    public void execute() {
-        profileInteractor.execute();
+    public void execute(String userId) {
+        final ProfileInputData inputData =
+                new ProfileInputData(userId);
+
+        profileInteractor.execute(inputData);
     }
 }

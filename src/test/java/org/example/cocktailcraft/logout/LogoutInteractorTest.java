@@ -1,6 +1,7 @@
 package org.example.cocktailcraft.logout;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.example.cocktailcraft.data_access.InMemorySessionDataAccessObject;
 import org.example.cocktailcraft.data_access.InMemoryUserDataAccessObject;
@@ -91,5 +92,65 @@ public class LogoutInteractorTest {
         assertTrue(userDAO.existsByName("alice"));
         assertTrue(userDAO.validateCredentials("alice", "password123"));
         assertEquals(userId, userDAO.getUserByName("alice").getId());
+    }
+
+    @Test
+    void repeatedLogoutTest() {
+        InMemorySessionDataAccessObject sessionDAO =
+                new InMemorySessionDataAccessObject();
+
+        sessionDAO.setCurrentUserId("user-001");
+
+        AtomicInteger successCount = new AtomicInteger(0);
+
+        LogoutOutputBoundary presenter =
+                successCount::incrementAndGet;
+
+        LogoutInteractor interactor =
+                new LogoutInteractor(sessionDAO, presenter);
+
+        interactor.execute();
+
+        assertFalse(sessionDAO.isLoggedIn());
+        assertNull(sessionDAO.getCurrentUserId());
+        assertEquals(1, successCount.get());
+
+        interactor.execute();
+
+        assertFalse(sessionDAO.isLoggedIn());
+        assertNull(sessionDAO.getCurrentUserId());
+        assertEquals(2, successCount.get());
+    }
+
+    @Test
+    void logoutAfterNewSessionTest() {
+        InMemorySessionDataAccessObject sessionDAO =
+                new InMemorySessionDataAccessObject();
+
+        AtomicInteger successCount = new AtomicInteger(0);
+
+        LogoutOutputBoundary presenter =
+                successCount::incrementAndGet;
+
+        LogoutInteractor interactor =
+                new LogoutInteractor(sessionDAO, presenter);
+
+        sessionDAO.setCurrentUserId("user-001");
+
+        interactor.execute();
+
+        assertFalse(sessionDAO.isLoggedIn());
+        assertNull(sessionDAO.getCurrentUserId());
+
+        sessionDAO.setCurrentUserId("user-002");
+
+        assertTrue(sessionDAO.isLoggedIn());
+        assertEquals("user-002", sessionDAO.getCurrentUserId());
+
+        interactor.execute();
+
+        assertFalse(sessionDAO.isLoggedIn());
+        assertNull(sessionDAO.getCurrentUserId());
+        assertEquals(2, successCount.get());
     }
 }
