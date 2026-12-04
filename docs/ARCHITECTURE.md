@@ -119,6 +119,14 @@ a separate card design or change Details/Customize business rules. Home passes
 the ID from the displayed results to the existing Details controller and passes
 the same selected entity to the existing Customize action.
 
+`CocktailListCellRenderer` adds a localized metadata summary to each Home/result
+row: base spirits, up to two flavor tags with a `+N` overflow count, and recorded
+ABV with a short range label. A row tooltip and accessible name include all flavors
+and the full ABV range. Missing labels and unknown ABV are explicit; zero remains
+0% in the Low range. The renderer resolves each row against `displayedCocktails`,
+so filtering and Clear keep the name, metadata and selected recipe ID aligned.
+The list model retains its existing name strings and the search use case is unchanged.
+
 ### Search metadata: flavor families and alcohol ranges
 
 The Reader now retains optional source `abv` as a `Double` on Cocktail and maps
@@ -222,6 +230,7 @@ before accessing the catalog. Clear still loads the unfiltered catalog directly.
 | Multi-keyword names, alternative spirits, validation and read retry | SearchInteractorTest |
 | Spirit/flavor/range OR, category AND, unknown versus known low/zero ABV and immutable criteria | SearchFilterTest |
 | Recursive composites, short-circuiting, empty groups and immutable children | SearchCompositeFilterTest |
+| Localized row metadata, flavor overflow, precise ABV and unknown versus zero | SearchResultRendererTest |
 | Independent checkbox selection, deselection and count labels | SearchViewTest |
 | Search/Enter, Clear, preserved filters on retry and correct result IDs | SearchIntegrationTest |
 | Actual window filters Negroni, opens Details/Customize and returns Home | SearchIntegrationTest.windowPreservesFilteredRecipeAcrossDetailsAndCustomize |

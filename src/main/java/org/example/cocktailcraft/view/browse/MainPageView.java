@@ -73,6 +73,8 @@ public class MainPageView extends JPanel {
         }
 
         JList<String> cocktailList = new JList<>(model);
+        cocktailList.setCellRenderer(new CocktailListCellRenderer(index -> displayedCocktails.get(index), i18n));
+        cocktailList.setToolTipText("");
 
         cocktailList.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {

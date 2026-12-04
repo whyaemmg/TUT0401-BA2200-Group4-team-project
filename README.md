@@ -372,6 +372,10 @@ every name keyword must match. Within each dropdown, selected spirits, flavors,
 or alcohol ranges are alternatives (OR); different categories are combined with AND.
 Keywords do not have to be adjacent: `gin tonic` finds `Gin & Tonic` and `Gin and Tonic`.
 Results use the same list as Home. Select a result to pass its ID to Details.
+Each row shows its name, base spirits, up to two flavor tags, and recorded ABV
+with a Low/Medium/High label. Additional flavors appear as `+N`; hover over the row
+for all flavors and the ABV range. Missing metadata is explicitly labelled, and
+unknown ABV is distinct from 0%. These summaries follow the chosen interface language.
 Clear resets the name and all three dropdowns and restores the full catalog.
 
 A completely empty query requests a name or filter. No matches displays "No cocktails found."
