@@ -41,6 +41,7 @@ import javax.swing.SwingUtilities;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -274,6 +275,54 @@ class SearchIntegrationTest {
     }
 
     @Test
+    void resultMetadataTracksFilteredRowsAndClearWithoutChangingSelectionIds() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Fixture fixture = new Fixture(() -> catalog);
+            fixture.name().setText("daiquiri");
+            fixture.button("Search").doClick();
+            Container row = renderRow(fixture.results(), 0);
+            assertNotNull(find(row, JLabel.class, "Daiquiri"));
+            assertNotNull(find(row, JLabel.class, "Base spirits: Rum"));
+            assertNotNull(find(row, JLabel.class, "Sweet"));
+            assertNotNull(find(row, JLabel.class, "21% ABV (High)"));
+            fixture.results().setSelectedIndex(0);
+            assertEquals("daiquiri", fixture.selectedId.get());
+            fixture.button("Clear").doClick();
+            row = renderRow(fixture.results(), 0);
+            assertNotNull(find(row, JLabel.class, "Gin Fizz"));
+            assertNotNull(find(row, JLabel.class, "Base spirits: Gin"));
+            assertNotNull(find(row, JLabel.class, "Sour / Citrus"));
+            assertNotNull(find(row, JLabel.class, "12.5% ABV (Medium)"));
+        });
+    }
+
+    @Test
+    void multipleDropdownOptionsUseOrAndCategoriesStillUseAnd() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Fixture fixture = new Fixture(() -> catalog);
+            fixture.selectFilter("Base spirits", "Gin");
+            fixture.selectFilter("Base spirits", "Rum");
+            fixture.selectFilter("Flavors", "Sweet");
+            fixture.selectFilter("Flavors", "Sour / Citrus");
+            fixture.selectFilter("Alcohol content", "10% to below 20% ABV");
+            fixture.selectFilter("Alcohol content", "20% ABV and above");
+            fixture.button("Search").doClick();
+            assertEquals(List.of(gin, rum), fixture.model.getState().getResults());
+            fixture.name().setText("daiquiri");
+            fixture.name().postActionEvent();
+            assertEquals(List.of(rum), fixture.model.getState().getResults());
+            fixture.results().setSelectedIndex(0);
+            assertEquals("daiquiri", fixture.selectedId.get());
+            fixture.button("Clear").doClick();
+            assertTrue(fixture.search.getSelectedBaseSpirits().isEmpty());
+            assertTrue(fixture.search.getSelectedFlavors().isEmpty());
+            assertTrue(fixture.search.getSelectedAlcoholRanges().isEmpty());
+            assertEquals(List.of(gin, rum), fixture.model.getState().getResults());
+            assertFalse(fixture.model.getState().isSearchPerformed());
+        });
+    }
+
+    @Test
     void flavorOnlyAndAlcoholOnlySearchWorkFromDropdowns() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Fixture fixture = new Fixture(() -> catalog);
@@ -352,6 +401,11 @@ class SearchIntegrationTest {
                 frame.dispose();
             }
         });
+    }
+
+    private static <T> Container renderRow(JList<T> list, int index) {
+        return (Container) list.getCellRenderer().getListCellRendererComponent(
+                list, list.getModel().getElementAt(index), index, false, false);
     }
 
     private static void selectMenu(Container parent, String title, String label) {

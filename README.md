@@ -77,10 +77,9 @@ The user must enter a name or select at least one base spirit, flavor, or alcoho
 2. The user clicks Search.
 3. The system finds matching cocktails. Name matching is case-insensitive and
    supports partial matches. Space-separated keywords must all occur in the name,
-   in any order (for example, `gin tonic` matches `Gin & Tonic`). Every selected base
-   spirit must match. Within the flavor menu, any selected family matches; within
-   the alcohol menu, any selected range matches. Different filter categories must
-   all be satisfied.
+   in any order (for example, `gin tonic` matches `Gin & Tonic`). Within each
+   dropdown, any selected option matches (OR). Name and selected filter categories
+   must all be satisfied (AND). A dropdown with no selections adds no restriction.
 4. The system displays matching cocktails using the existing Home list.
 5. The user selects a list entry to open Cocktail Details.
 6. The user can clear the search to return to catalog browsing.
@@ -369,10 +368,14 @@ Home loads the bundled cocktail catalog through the Search use case. Enter a
 partial name or select options in the Base spirits, Flavors, and Alcohol content
 checkbox dropdowns, then click Search or press Enter. Each dropdown supports
 multiple selections and displays the selected count. Matching is case-insensitive;
-every name keyword and every selected spirit must match. Any selected flavor and
-any selected alcohol range must match; different categories are combined with AND.
+every name keyword must match. Within each dropdown, selected spirits, flavors,
+or alcohol ranges are alternatives (OR); different categories are combined with AND.
 Keywords do not have to be adjacent: `gin tonic` finds `Gin & Tonic` and `Gin and Tonic`.
 Results use the same list as Home. Select a result to pass its ID to Details.
+Each row shows its name, base spirits, up to two flavor tags, and recorded ABV
+with a Low/Medium/High label. Additional flavors appear as `+N`; hover over the row
+for all flavors and the ABV range. Missing metadata is explicitly labelled, and
+unknown ABV is distinct from 0%. These summaries follow the chosen interface language.
 Clear resets the name and all three dropdowns and restores the full catalog.
 
 A completely empty query requests a name or filter. No matches displays "No cocktails found."
@@ -383,8 +386,9 @@ the application session; failed reads are retried on the next request.
 ### Search demo and verification
 
 1. Search for `  dAiQuIrI  ` with Rum selected; check that Daiquiri appears.
-2. Clear, enter `long island`, and select Gin, Vodka, Rum, and Tequila. Check that
-   Long Island Ice Tea appears. Selecting multiple spirits requires all of them.
+2. Clear, select Gin and Rum, and search without a name. Check that Gin & Tonic,
+   Daiquiri, and Long Island Ice Tea appear: either selected spirit is sufficient.
+   Enter `long island` and search again to narrow the results by name.
 3. Select a result and verify its Details, then Clear and verify catalog browsing.
 4. Search for `no-such-cocktail-xyz`; expect "No cocktails found."
 5. Clear, then Search with no criteria; expect the missing-input message.
@@ -409,7 +413,7 @@ Run the focused Search tests and Checkstyle checks:
 
 ```bash
 mvn test -Djava.awt.headless=true -Dtest='Search*Test' \
-  -Dcheckstyle.includes='**/search/*.java,**/SearchCocktailDataAccessObject.java,**/CocktailJsonReader.java,**/Cocktail.java,**/Tags.java'
+  -Dcheckstyle.includes='**/search/**/*.java,**/SearchCocktailDataAccessObject.java,**/CocktailJsonReader.java,**/Cocktail.java,**/Tags.java'
 ```
 
 Tests cover matching, collection isolation, state transitions, Enter and Clear,
