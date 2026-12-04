@@ -25,4 +25,9 @@ public class ClickViewModel {
             listener.stateChanged();
         }
     }
+
+    public void clearState() {
+        this.state = new ClickState();
+        notifyStateChanged();
+    }
 }

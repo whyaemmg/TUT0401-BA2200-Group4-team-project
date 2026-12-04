@@ -125,6 +125,9 @@ public class AppBuilder {
     private LogoutViewModel logoutViewModel;
     private LogoutController logoutController;
 
+    private FileCustomRecipeDataAccessObject customRecipeDataAccessObject;
+    private ClickController customClickController;
+
     public AppBuilder() {
         this(Language.ENGLISH);
     }
@@ -274,10 +277,12 @@ public class AppBuilder {
     }
 
     public AppBuilder addCustomizeUseCase(Supplier<String> currentUserId) {
-        final FileCustomRecipeDataAccessObject dataAccess =
+        customRecipeDataAccessObject =
                 new FileCustomRecipeDataAccessObject(
-                        Path.of("data", "custom-recipes.json")
-                );
+                        Path.of("data", "custom-recipes.json"));
+
+        final FileCustomRecipeDataAccessObject dataAccess =
+                customRecipeDataAccessObject;
 
         return addCustomizeUseCase(currentUserId, dataAccess);
     }
@@ -356,6 +361,21 @@ public class AppBuilder {
 
         profileView =
                 new ProfileView(profileViewModel, i18n);
+
+        profileView.setClickController(clickController);
+        profileView.setClickView(
+                new ClickView(clickViewModel, i18n)
+        );
+        final ClickInputBoundary customClickInteractor =
+                new ClickInteractor(
+                        (ClickDataAccessInterface) customRecipeDataAccessObject,
+                        new ClickPresenter(clickViewModel)
+                );
+
+        customClickController =
+                new ClickController(customClickInteractor);
+
+        profileView.setCustomClickController(customClickController);
 
         return this;
     }
@@ -485,6 +505,8 @@ public class AppBuilder {
                 if (sessionDataAccessObject.isLoggedIn()) {
                     final String currentUserId =
                             sessionDataAccessObject.getCurrentUserId();
+
+                    clickViewModel.clearState();
 
                     profileController.execute(currentUserId);
 

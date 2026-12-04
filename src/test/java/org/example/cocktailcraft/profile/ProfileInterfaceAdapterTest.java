@@ -244,6 +244,7 @@ public class ProfileInterfaceAdapterTest {
     private ProfileOutputData createOutputData() {
         return new ProfileOutputData(
                 "alice",
+                List.of("cocktail-1"),
                 List.of("Item A"),
                 List.of(
                         new ProfileRecipeSummary(
