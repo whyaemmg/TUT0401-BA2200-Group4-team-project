@@ -43,9 +43,9 @@ class SearchInteractorTest {
     }
 
     @Test
-    void requiresEverySelectedSpirit() {
+    void matchesAnySelectedSpiritWithoutDuplicatingMixedRecipes() {
         search("", Set.of(BaseSpirit.GIN, BaseSpirit.RUM));
-        assertEquals(List.of(mixed), presenter.results.getResults());
+        assertEquals(List.of(gin, rum, mixed), presenter.results.getResults());
     }
 
     @Test

@@ -79,17 +79,21 @@ class SearchCatalogTest {
     }
 
     @Test
-    void matchesAllFourSelectedSpiritsInRealCatalog() {
+    void matchesAnySelectedSpiritInRealCatalog() {
         SearchViewModel model = new SearchViewModel();
         SearchController controller = new SearchController(new SearchInteractor(
                 new SearchCocktailDataAccessObject(new CocktailJsonReader()), new SearchPresenter(model)));
         Set<BaseSpirit> spirits = Set.of(BaseSpirit.GIN, BaseSpirit.VODKA, BaseSpirit.RUM, BaseSpirit.TEQUILA);
-        controller.execute("long island", spirits);
+        controller.execute("", spirits);
         assertFalse(model.getState().getResults().isEmpty());
         assertTrue(model.getState().getResults().stream()
                 .anyMatch(cocktail -> cocktail.getId().equals("long-island-ice-tea")));
         assertTrue(model.getState().getResults().stream()
-                .allMatch(cocktail -> cocktail.getTags().getBaseSpirits().containsAll(spirits)));
+                .anyMatch(cocktail -> cocktail.getId().equals("gin-tonic")));
+        assertTrue(model.getState().getResults().stream()
+                .anyMatch(cocktail -> cocktail.getId().equals("daiquiri")));
+        assertTrue(model.getState().getResults().stream()
+                .allMatch(cocktail -> cocktail.getTags().getBaseSpirits().stream().anyMatch(spirits::contains)));
     }
 
     @Test

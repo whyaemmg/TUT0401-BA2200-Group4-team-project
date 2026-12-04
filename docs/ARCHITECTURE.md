@@ -65,9 +65,10 @@ classDiagram
     MainPageView --> ClickController : selected result ID
 ```
 
-The Interactor owns matching rules and missing-input validation. It splits the
-name query on whitespace and requires every keyword to occur in the cocktail
-name, ignoring case and word order; this allows `gin tonic` to match `Gin & Tonic`. It has no Swing,
+The Interactor owns missing-input validation and builds a Composite filter tree.
+The NameFilter leaf splits the name query on whitespace and requires every
+keyword to occur in the cocktail name, ignoring case and word order; this allows
+`gin tonic` to match `Gin & Tonic`. The use case has no Swing,
 JSON, filesystem, or concrete DAO imports. The DAO owns lazy loading and caches an
 immutable snapshot only after a successful read. The AppBuilder accepts a
 SearchDataAccessInterface for wiring tests or another catalog implementation;
@@ -95,7 +96,7 @@ sequenceDiagram
         Interactor->>DAO: getAllCocktails()
         alt Catalog available
             DAO-->>Interactor: Immutable catalog
-            Interactor->>Interactor: Name keywords AND all spirits AND any flavor AND any ABV range
+            Interactor->>Interactor: Root AND: name keywords, spirit OR, flavor OR, ABV range OR
             Interactor->>Presenter: prepareSuccessView(results)
         else Read failure
             Interactor->>Presenter: prepareFailureView(retry message)
@@ -164,12 +165,53 @@ method. Clear resets all options and counts before calling the existing clear
 use case. Loading failures leave the selected filters intact for retry.
 
 The Interactor accepts any nonempty criterion: name, spirits, flavors, or alcohol
-ranges. Name keywords and all selected spirits must match. Selected flavors use
-OR within their menu, and selected alcohol ranges use OR within their menu; the
-four categories use AND across menus. An empty menu adds no restriction. Unknown
+ranges. Every name keyword must match. Each dropdown uses OR between its selected
+options, including base spirits; name and the selected categories use AND.
+An empty menu adds no restriction. Unknown
 ABV matches only UNKNOWN when a range is selected. Missing flavor metadata never
 implies a flavor. Existing Home result rendering and Details/Customize selection
 are reused without changing those features' business logic.
+
+### Composite search filters
+
+All filter classes live in `use_case.search.filter` and depend only on entities
+and the Java standard library. `CocktailFilter` is the Component interface, with
+one operation, `matches(Cocktail)`. `NameFilter`, `BaseSpiritFilter`, `FlavorFilter`,
+and `AlcoholRangeFilter` are Leaves. Each categorical leaf represents one selected
+option; the name leaf preserves the existing all-keyword text matching rule.
+
+`AndFilter` and `OrFilter` are Composites: each implements `CocktailFilter` and
+contains an immutable list of other `CocktailFilter` components. Their children
+can be leaves or nested composites. Evaluation short-circuits on the first
+failure for AND or the first match for OR.
+
+```mermaid
+classDiagram
+    class CocktailFilter {
+        <<interface>>
+        +matches(Cocktail) boolean
+    }
+    CocktailFilter <|.. AndFilter
+    CocktailFilter <|.. OrFilter
+    CocktailFilter <|.. NameFilter
+    CocktailFilter <|.. BaseSpiritFilter
+    CocktailFilter <|.. FlavorFilter
+    CocktailFilter <|.. AlcoholRangeFilter
+    AndFilter *-- "0..*" CocktailFilter : children
+    OrFilter *-- "0..*" CocktailFilter : children
+    SearchInteractor ..> CocktailFilter : evaluates root
+```
+
+For each valid request, `SearchInteractor.buildFilter` creates a root `AndFilter`.
+It adds a `NameFilter` if a name was entered, and an `OrFilter` for each nonempty
+dropdown. Each OR group contains one leaf per selected option. For example,
+selecting Gin/Rum and Sweet/Bitter yields `(Gin OR Rum) AND (Sweet OR Bitter)`.
+The tree is built once per search and evaluated against each catalog entry in
+catalog order; recipes matching multiple alternatives appear only once.
+
+Empty dropdowns are omitted, since an empty OR group matches nothing. An empty
+AND group matches everything, but completely empty search requests are rejected
+before accessing the catalog. Clear still loads the unfiltered catalog directly.
 
 ### Search acceptance checks
 
@@ -177,8 +219,9 @@ are reused without changing those features' business logic.
 |---|---|
 | Source tags, aliases, missing values and all 663 recipes | SearchMetadataReaderTest |
 | ABV boundaries, old constructors and immutable metadata | SearchClassificationTest |
-| Multi-keyword names, all selected spirits, validation and read retry | SearchInteractorTest |
-| Flavor/range OR, category AND, unknown versus known low/zero ABV and immutable criteria | SearchFilterTest |
+| Multi-keyword names, alternative spirits, validation and read retry | SearchInteractorTest |
+| Spirit/flavor/range OR, category AND, unknown versus known low/zero ABV and immutable criteria | SearchFilterTest |
+| Recursive composites, short-circuiting, empty groups and immutable children | SearchCompositeFilterTest |
 | Independent checkbox selection, deselection and count labels | SearchViewTest |
 | Search/Enter, Clear, preserved filters on retry and correct result IDs | SearchIntegrationTest |
 | Actual window filters Negroni, opens Details/Customize and returns Home | SearchIntegrationTest.windowPreservesFilteredRecipeAcrossDetailsAndCustomize |
@@ -189,7 +232,7 @@ they can be run with the following command; no recipes are saved by these tests:
 
 ```bash
 mvn test -Djava.awt.headless=false -Dtest=SearchIntegrationTest,AppBuilderTest \
-  -Dcheckstyle.includes='**/search/*.java,**/AppBuilderTest.java'
+  -Dcheckstyle.includes='**/search/**/*.java,**/AppBuilderTest.java'
 ```
 
 The focused command checks Search code and the startup test, and deliberately

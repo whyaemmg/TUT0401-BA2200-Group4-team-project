@@ -274,6 +274,32 @@ class SearchIntegrationTest {
     }
 
     @Test
+    void multipleDropdownOptionsUseOrAndCategoriesStillUseAnd() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Fixture fixture = new Fixture(() -> catalog);
+            fixture.selectFilter("Base spirits", "Gin");
+            fixture.selectFilter("Base spirits", "Rum");
+            fixture.selectFilter("Flavors", "Sweet");
+            fixture.selectFilter("Flavors", "Sour / Citrus");
+            fixture.selectFilter("Alcohol content", "10% to below 20% ABV");
+            fixture.selectFilter("Alcohol content", "20% ABV and above");
+            fixture.button("Search").doClick();
+            assertEquals(List.of(gin, rum), fixture.model.getState().getResults());
+            fixture.name().setText("daiquiri");
+            fixture.name().postActionEvent();
+            assertEquals(List.of(rum), fixture.model.getState().getResults());
+            fixture.results().setSelectedIndex(0);
+            assertEquals("daiquiri", fixture.selectedId.get());
+            fixture.button("Clear").doClick();
+            assertTrue(fixture.search.getSelectedBaseSpirits().isEmpty());
+            assertTrue(fixture.search.getSelectedFlavors().isEmpty());
+            assertTrue(fixture.search.getSelectedAlcoholRanges().isEmpty());
+            assertEquals(List.of(gin, rum), fixture.model.getState().getResults());
+            assertFalse(fixture.model.getState().isSearchPerformed());
+        });
+    }
+
+    @Test
     void flavorOnlyAndAlcoholOnlySearchWorkFromDropdowns() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Fixture fixture = new Fixture(() -> catalog);

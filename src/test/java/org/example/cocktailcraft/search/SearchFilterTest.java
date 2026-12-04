@@ -67,13 +67,19 @@ class SearchFilterTest {
     }
 
     @Test
-    void multipleSpiritsStillRequireAllWhileFlavorsMatchAny() {
+    void optionsUseOrWithinEachCategoryAndCategoriesUseAnd() {
         Cocktail mixed = recipe("Mixed", Set.of(BaseSpirit.GIN, BaseSpirit.RUM), Set.of(Flavor.SWEET), 15.0);
+        Cocktail wrongSpirit = recipe("Vodka", Set.of(BaseSpirit.VODKA), Set.of(Flavor.SWEET), 15.0);
+        Cocktail wrongFlavor = recipe("Dry Rum", Set.of(BaseSpirit.RUM), Set.of(Flavor.DRY), 15.0);
+        Cocktail wrongRange = recipe("Strong Rum", Set.of(BaseSpirit.RUM), Set.of(Flavor.SWEET), 25.0);
         SearchController mixedController = new SearchController(new SearchInteractor(
-                () -> List.of(sweet, fruity, mixed), new SearchPresenter(model)));
+                () -> List.of(sweet, fruity, mixed, wrongSpirit, wrongFlavor, wrongRange), new SearchPresenter(model)));
         mixedController.execute("", Set.of(BaseSpirit.GIN, BaseSpirit.RUM),
-                Set.of(Flavor.SWEET, Flavor.BITTER), Set.of(AlcoholRange.MEDIUM));
-        assertEquals(List.of(mixed), model.getState().getResults());
+                Set.of(Flavor.SWEET, Flavor.FRUITY_TROPICAL), Set.of(AlcoholRange.LOW, AlcoholRange.MEDIUM));
+        assertEquals(List.of(sweet, fruity, mixed), model.getState().getResults());
+        mixedController.execute("rum", Set.of(BaseSpirit.GIN, BaseSpirit.RUM),
+                Set.of(Flavor.SWEET, Flavor.FRUITY_TROPICAL), Set.of(AlcoholRange.LOW, AlcoholRange.MEDIUM));
+        assertEquals(List.of(fruity), model.getState().getResults());
     }
 
     @Test
