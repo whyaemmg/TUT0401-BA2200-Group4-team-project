@@ -832,5 +832,164 @@
       }
     ],
     "instructions": "1. Combine all the ingredients in a cocktail shaker. Add ice and shake until chilled, about 10 seconds.\n2. Strain into a large rocks glass over crushed ice.\n3. Garnish with mint sprig.\n\n\n ## Editors note:\n\n### Orgeat:\n\n300 grams raw almonds (about 3 1\u0026frasl;2 cups/ 1\u0026frasl;2 pound)\n\nWater, as needed\n\nSugar\n\n\n\nPut the almonds in a bowl and add water to cover. Set aside tosoak overnight. Drain the water, then weigh the almonds. Transferthem to a blender and slowly add an equal weight of fresh waterwhile the blender is running on slow, for about 1 minute. Increaseto high speed, until the mixture is opaque. Strain through a nutmilk bag or a fine- mesh strainer lined with cheesecloth. Weigh thestrained milk. Transfer to a medium saucepan and add an equalweight of sugar. Heat over medium, stirring, until the sugar hasdissolved. Remove from the heat and let cool. Store in an airtightcontainer in the refrigerator for up to 2 weeks."
+  },
+  {
+    "id": "e08e40a5-c170-4bc0-bbbd-6f03d535edf3",
+    "ownerId": "836e2056-eabf-4862-a468-50d3d46e154e",
+    "originalCocktailId": "annas-revenge",
+    "name": "Anna’s Revenge",
+    "ingredients": [
+      {
+        "ingredient": "Mezcal",
+        "amount": "1.25",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "Amaro Montenegro",
+        "amount": "0.5",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "Strega",
+        "amount": "0.25",
+        "unit": "oz"
+      }
+    ],
+    "instructions": "1. Add all of the ingredients to a shaker with ice. Shake and then strain into the glass. Garnish."
+  },
+  {
+    "id": "d70352d7-94d2-4028-99cc-127857eeca59",
+    "ownerId": "836e2056-eabf-4862-a468-50d3d46e154e",
+    "originalCocktailId": "endless-summer",
+    "name": "Endless Summer",
+    "ingredients": [
+      {
+        "ingredient": "Gin",
+        "amount": "30",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Campari",
+        "amount": "22.5",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Sweet Vermouth",
+        "amount": "22.5",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Pineapple juice",
+        "amount": "30",
+        "unit": "ml"
+      }
+    ],
+    "instructions": "1. In a large shaking tin, add all ingredients. Add ice, and shake well.\n2. Fine strain into a Collins glass over ice.\n1111\n\n ## Editors note:\n\nThis drink can easily be scaled up into a large-format cocktail; for guidelines, see \u0026lt;a href\u003d\u0026quot;https://punchdrink.com/articles/five-batched-summer-cocktails-recipes/\u0026quot;\u0026gt;here\u0026lt;/a\u0026gt;."
+  },
+  {
+    "id": "cdddbcff-0d1d-4563-b876-4939b63571c0",
+    "ownerId": "540bbd12-2762-4925-9031-ad3a92fe2fa6",
+    "originalCocktailId": "bloom-no-5",
+    "name": "Bloom No. 5",
+    "ingredients": [
+      {
+        "ingredient": "Tequila Blanco",
+        "amount": "1.5",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "Lemon juice",
+        "amount": "0.75",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "Ginger syrup",
+        "amount": "0.5",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "Suze",
+        "amount": "0.25",
+        "unit": "oz"
+      },
+      {
+        "ingredient": "St-Germain",
+        "amount": "0.25",
+        "unit": "oz"
+      }
+    ],
+    "instructions": "1. Combine all of the ingredients in a shaker with ice and shake vigorously.\n2. Strain into a chilled coupe.\n3. Express a lemon peel and use as a garnish.qq"
+  },
+  {
+    "id": "67fbdfca-efb4-414c-9e6f-e57b26cccd5e",
+    "ownerId": "540bbd12-2762-4925-9031-ad3a92fe2fa6",
+    "originalCocktailId": "boozy-shakerato",
+    "name": "Boozy Shakerato",
+    "ingredients": [
+      {
+        "ingredient": "Espresso",
+        "amount": "36",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Simple Syrup",
+        "amount": "0.25",
+        "unit": "oz"
+      }
+    ],
+    "instructions": "1. Combine the simple syrup, espresso and your choice of either limoncello, sambuca, or amaretto in shaker and fill with ice. Shake vigorously to create a fully aerated, fluffy drink. Strain into an after-dinner glass."
+  },
+  {
+    "id": "e72b68aa-a0e9-4c80-a973-b21561a461c6",
+    "ownerId": "22fd1b95-3d92-4acd-9153-b96c640870aa",
+    "originalCocktailId": "20th-century",
+    "name": "20th Century",
+    "ingredients": [
+      {
+        "ingredient": "Gin",
+        "amount": "45",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Crème de Cacao (White)",
+        "amount": "22.5",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Lillet Blanc",
+        "amount": "22.5",
+        "unit": "ml"
+      }
+    ],
+    "instructions": "1. Combine all ingredients with ice and shake\n2. Strain into a coupe, serve up"
+  },
+  {
+    "id": "24e60329-8265-4664-9c89-f6bf699ed01d",
+    "ownerId": "22fd1b95-3d92-4acd-9153-b96c640870aa",
+    "originalCocktailId": "coffee-cigarettes",
+    "name": "Coffee \u0026 Cigarettes",
+    "ingredients": [
+      {
+        "ingredient": "Islay Scotch Whiskey",
+        "amount": "60",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Coffee liqueur",
+        "amount": "15",
+        "unit": "ml"
+      },
+      {
+        "ingredient": "Sweet Vermouth",
+        "amount": "1",
+        "unit": "barspoon"
+      },
+      {
+        "ingredient": "Mole Bitters",
+        "amount": "2",
+        "unit": "dash"
+      }
+    ],
+    "instructions": "1. Combine the ingredients into your mixing glass\n2. Stir with ice for 30-40 seconds\n3. Strain into a chilled stemmed cocktail glass11"
   }
 ]

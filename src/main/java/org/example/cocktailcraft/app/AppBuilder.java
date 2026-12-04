@@ -506,6 +506,8 @@ public class AppBuilder {
                     final String currentUserId =
                             sessionDataAccessObject.getCurrentUserId();
 
+                    clickViewModel.clearState();
+
                     profileController.execute(currentUserId);
 
                     cardLayout.show(pages, "profile");
