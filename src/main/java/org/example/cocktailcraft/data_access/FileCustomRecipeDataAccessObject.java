@@ -15,7 +15,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
+import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.CustomRecipe;
+import org.example.cocktailcraft.use_case.click.ClickDataAccessInterface;
 import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDataAccessInterface;
@@ -23,7 +25,7 @@ import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDat
 public class FileCustomRecipeDataAccessObject
         implements CustomizeDataAccessInterface,
         ProfileRecipeDataAccessInterface,
-        ViewCustomRecipeDataAccessInterface {
+        ViewCustomRecipeDataAccessInterface, ClickDataAccessInterface {
 
     private final Path filePath;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -150,5 +152,38 @@ public class FileCustomRecipeDataAccessObject
         } finally {
             Files.deleteIfExists(temporaryFile);
         }
+    }
+
+    @Override
+    public Cocktail get(String cocktailId) {
+        try {
+            Optional<CustomRecipe> recipe = findById(cocktailId);
+
+            if (recipe.isEmpty()) {
+                return null;
+            }
+
+            CustomRecipe customRecipe = recipe.get();
+
+            return new Cocktail(
+                    customRecipe.getId(),
+                    customRecipe.getName(),
+                    customRecipe.getIngredients(),
+                    null,
+                    customRecipe.getInstructions(),
+                    null
+            );
+
+        } catch (IOException exception) {
+            throw new RuntimeException(
+                    "Unable to read custom recipe.",
+                    exception
+            );
+        }
+    }
+
+    @Override
+    public boolean existsByID(String cocktailId) {
+        return get(cocktailId) != null;
     }
 }

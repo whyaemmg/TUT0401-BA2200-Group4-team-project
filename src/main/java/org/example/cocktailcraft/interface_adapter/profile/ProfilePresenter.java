@@ -17,6 +17,7 @@ public class ProfilePresenter implements ProfileOutputBoundary {
 
         state.setUsername(outputData.getUsername());
         state.setFavouriteNames(outputData.getFavouriteNames());
+        state.setFavouriteIds(outputData.getFavouriteIds());
         state.setCustomRecipes(outputData.getCustomRecipes());
         state.setProfileSuccessful(true);
 
