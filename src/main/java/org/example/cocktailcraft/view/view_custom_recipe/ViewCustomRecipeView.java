@@ -8,6 +8,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
@@ -24,14 +25,13 @@ public class ViewCustomRecipeView extends JPanel
 
     private final ViewCustomRecipeViewModel viewModel;
     private final I18n i18n;
+    private final boolean embedded;
 
     private final JLabel recipeNameLabel = new JLabel("");
-    private final JLabel errorLabel = new JLabel(" ");
+    private final JLabel errorLabel = new JLabel();
 
     private final JTextArea ingredientsArea = new JTextArea();
-    private final JTextArea instructionsArea = new JTextArea();
-
-    private final JButton backButton;
+    private final JTextArea instructionsArea;
 
     private Runnable backAction = () -> { };
 
@@ -44,23 +44,41 @@ public class ViewCustomRecipeView extends JPanel
             ViewCustomRecipeViewModel viewModel,
             I18n i18n) {
 
+        this(viewModel, i18n, false);
+    }
+
+    public static ViewCustomRecipeView embedded(
+            ViewCustomRecipeViewModel viewModel, I18n i18n) {
+        return new ViewCustomRecipeView(viewModel, i18n, true);
+    }
+
+    private ViewCustomRecipeView(
+            ViewCustomRecipeViewModel viewModel, I18n i18n, boolean embedded) {
         super(new BorderLayout(10, 10));
 
         this.viewModel = viewModel;
         this.i18n = i18n;
+        this.embedded = embedded;
+        instructionsArea = embedded ? new JTextArea(6, 30) : new JTextArea();
 
-        backButton = new JButton(
-                i18n.text("recipe.details.back"));
+        ingredientsArea.setEditable(false);
+        instructionsArea.setEditable(false);
+        instructionsArea.setLineWrap(true);
+        instructionsArea.setWrapStyleWord(true);
 
-        setBorder(BorderFactory.createEmptyBorder(
-                15, 15, 15, 15));
-
-        add(createHeader(), BorderLayout.NORTH);
-        add(createContent(), BorderLayout.CENTER);
-        add(createFooter(), BorderLayout.SOUTH);
-
-        backButton.addActionListener(
-                event -> backAction.run());
+        if (embedded) {
+            instructionsArea.getAccessibleContext().setAccessibleName(i18n.text("instructions"));
+            add(recipeNameLabel, BorderLayout.NORTH);
+            add(createEmbeddedSplitPane(), BorderLayout.CENTER);
+            add(errorLabel, BorderLayout.SOUTH);
+        } else {
+            ingredientsArea.setLineWrap(true);
+            ingredientsArea.setWrapStyleWord(true);
+            setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+            add(createHeader(), BorderLayout.NORTH);
+            add(createContent(), BorderLayout.CENTER);
+            add(createFooter(), BorderLayout.SOUTH);
+        }
 
         viewModel.addListener(this);
 
@@ -84,17 +102,22 @@ public class ViewCustomRecipeView extends JPanel
         return header;
     }
 
+    private JSplitPane createEmbeddedSplitPane() {
+        final JPanel ingredientsPanel = new JPanel(new BorderLayout(5, 5));
+        ingredientsPanel.add(new JLabel(i18n.text("recipe.details.ingredients") + ":"), BorderLayout.NORTH);
+        ingredientsPanel.add(new JScrollPane(ingredientsArea), BorderLayout.CENTER);
+
+        final JPanel instructionsPanel = new JPanel(new BorderLayout(5, 5));
+        instructionsPanel.add(new JLabel(i18n.text("instructions.label")), BorderLayout.NORTH);
+        instructionsPanel.add(new JScrollPane(instructionsArea), BorderLayout.CENTER);
+
+        final JSplitPane details = new JSplitPane(JSplitPane.VERTICAL_SPLIT, ingredientsPanel, instructionsPanel);
+        details.setResizeWeight(0.6);
+        return details;
+    }
+
     private JPanel createContent() {
-        final JPanel content = new JPanel(
-                new GridLayout(1, 2, 10, 10));
-
-        ingredientsArea.setEditable(false);
-        ingredientsArea.setLineWrap(true);
-        ingredientsArea.setWrapStyleWord(true);
-
-        instructionsArea.setEditable(false);
-        instructionsArea.setLineWrap(true);
-        instructionsArea.setWrapStyleWord(true);
+        final JPanel content = new JPanel(new GridLayout(1, 2, 10, 10));
 
         final JScrollPane ingredientsScroll =
                 new JScrollPane(ingredientsArea);
@@ -124,6 +147,8 @@ public class ViewCustomRecipeView extends JPanel
                 SwingConstants.CENTER);
 
         footer.add(errorLabel, BorderLayout.NORTH);
+        final JButton backButton = new JButton(i18n.text("recipe.details.back"));
+        backButton.addActionListener(event -> backAction.run());
         footer.add(backButton, BorderLayout.SOUTH);
 
         return footer;
@@ -134,10 +159,10 @@ public class ViewCustomRecipeView extends JPanel
         final ViewCustomRecipeState state =
                 viewModel.getState();
 
-        recipeNameLabel.setText("");
+        recipeNameLabel.setText(embedded ? i18n.text("recipe.details.title") : "");
         ingredientsArea.setText("");
         instructionsArea.setText("");
-        errorLabel.setText(" ");
+        errorLabel.setText(embedded ? "" : " ");
 
         if (state.isViewSuccessful()) {
             recipeNameLabel.setText(
