@@ -1,10 +1,16 @@
 package org.example.cocktailcraft.favourite;
 
 import org.example.cocktailcraft.entity.User;
-import org.example.cocktailcraft.use_case.favourite.*;
+import org.example.cocktailcraft.use_case.favourite.FavouriteDataAccessInterface;
+import org.example.cocktailcraft.use_case.favourite.FavouriteInputData;
+import org.example.cocktailcraft.use_case.favourite.FavouriteInteractor;
+import org.example.cocktailcraft.use_case.favourite.FavouriteOutputBoundary;
+import org.example.cocktailcraft.use_case.favourite.FavouriteOutputData;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FavouriteInteractorTest {
 
