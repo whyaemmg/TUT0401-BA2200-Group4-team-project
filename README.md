@@ -262,52 +262,73 @@ The interface and built-in cocktail recipes are displayed in the selected langua
 
 ## Entities
 
-Existing fields and planned additions are distinguished below. Planned entities
-and contracts require team agreement before implementation.
-
 ### Entity 1
 
-**Cocktail — implemented minimal version**
+**Cocktail** — a bundled Bar Assistant recipe
 
 - `id`
 - `name`
 - `ingredients`: a list of `RecipeIngredient`
-- `tags`
-- `instructions` 
+- `tags`: `Tags` (base spirits and flavor families)
+- `instructions`
+- `abv`: recorded ABV, or `null` when unknown
+- `glass`
 
 ### Entity 2
-RecipeIngredient
-- ingredient
-- unit
-- amount
+
+**RecipeIngredient**
+
+- `ingredient`
+- `amount`
+- `unit`
+
 ### Entity 3
-User
-- userId
-- userName
-- favourite
+
+**User**
+
+- `id`
+- `name`
+- `favourite`: IDs of favourite cocktails
+
+### Entity 4
+
+**CustomRecipe** — a user's variation of a cocktail
+
+- `id`
+- `ownerId`
+- `originalCocktailId`
+- `name`
+- `ingredients`: a list of `RecipeIngredient`
+- `instructions`
+
+### Entity 5
+
+**Tags**
+
+- `baseSpirits`
+- `flavors`
+
 ---
 
 ## API Usage
 
-**API Name:** TheCocktailDB — planned; not implemented.
+**API Name:** TheCocktailDB — planned.
 
 **Documentation:** [Official API documentation](https://www.thecocktaildb.com/api.php)
 
 **How it is used in the program:** Planned image lookup for Cocktail Details,
 with matching and fallback behaviour owned by Wenqian. The bundled Bar Assistant
-recipe remains the recipe source. Exact API integration is still pending.
+recipe remains the recipe source.
 
-**API Name:** Course User API — candidate; not implemented.
+**API Name:** Course User API — planned.
 
 **Documentation:** [Course Login example, db-user branch](https://github.com/CSC207-2026F-UofT/ca-login/tree/db-user)
 
-**How it is used in the program:** Jiaqi will investigate Account persistence.
-The example demonstrates username/password operations, but documentation for
-associated-JSON Save/Load/Update still needs to be found. Storage of Favourites
-and Custom Recipes through this API is not assumed.
+**How it is used in the program:** Account storage for Sign Up and Login
+(username and password), owned by Jiaqi.
 
 The Bar Assistant dataset is a bundled offline snapshot; loading it does not
-constitute runtime external API usage. User-data persistence is also outstanding.
+count as runtime external API usage.
 
 ---
 
@@ -315,22 +336,37 @@ constitute runtime external API usage. User-data persistence is also outstanding
 
 ### UML Class Diagram
 
-Current startup structure (individual use case classes are empty):
+Application startup and page structure:
 
 ```mermaid
 classDiagram
     class Main
+    class Theme
+    class LanguageSelection
     class AppBuilder
+    class SidebarView
+    class LoginView
+    class SignupView
     class MainPageView
     class SearchView
-    Main ..> AppBuilder : starts on Swing EDT
+    class ProfileView
+    class CustomizeView
+    Main ..> Theme : installs FlatLaf look and feel
+    Main ..> LanguageSelection : asks for EN / 中文 / FR
+    Main ..> AppBuilder : wires use cases on Swing EDT
+    AppBuilder ..> SidebarView : constructs
+    AppBuilder ..> LoginView : constructs
+    AppBuilder ..> SignupView : constructs
     AppBuilder ..> MainPageView : constructs
-    AppBuilder ..> SearchView : constructs
-    MainPageView o-- SearchView : opening search controls
+    AppBuilder ..> ProfileView : constructs
+    AppBuilder ..> CustomizeView : constructs
+    MainPageView o-- SearchView : search bar and tag filters
 ```
 
-Feature-specific diagrams will be added by their owners as implementations grow.
-See [architecture handoff](docs/ARCHITECTURE.md) for the current package structure.
+Each use case follows Clean Architecture: View → Controller → InputBoundary →
+Interactor → OutputBoundary → Presenter → ViewModel → View, with data access
+behind a `DataAccessInterface` in `use_case/`. `DependencyRuleTest` checks the
+dependency direction. See [architecture handoff](docs/ARCHITECTURE.md) for package details.
 
 ### Sequence Diagrams
 
@@ -338,17 +374,19 @@ See [architecture handoff](docs/ARCHITECTURE.md) for the current package structu
 sequenceDiagram
     participant Main
     participant EDT as Swing EDT
+    participant Selector as LanguageSelection
     participant AppBuilder
     participant Window as JFrame
     Main->>EDT: Schedule application startup
-    EDT->>AppBuilder: build()
-    AppBuilder->>Window: Create window with opening Home layout
-    AppBuilder-->>EDT: Return window
+    EDT->>EDT: Theme.install()
+    EDT->>Selector: choose language
+    Selector-->>EDT: English / 中文 / Français (or cancel → exit)
+    EDT->>AppBuilder: add views and use cases, build()
+    AppBuilder->>Window: Create window, show Login page
     EDT->>Window: setVisible(true)
 ```
 
 The Search sequence is documented in [Search architecture](docs/ARCHITECTURE.md#search--filter).
-Other feature sequences remain owner-maintained.
 
 ---
 
@@ -358,30 +396,44 @@ Other feature sequences remain owner-maintained.
 
 1. Open the Maven project in IntelliJ IDEA.
 2. Use JDK 11 or newer. Maven targets Java 11 APIs and bytecode with `--release 11`.
-3. Reload the Maven project to download dependencies.
+3. Reload the Maven project to download dependencies (Gson, FlatLaf, JUnit 5).
+   The first build needs network access to Maven Central; later builds work offline.
 
 ### Launch the application
 
 Run `org.example.cocktailcraft.app.Main`.
 
-Home loads the bundled cocktail catalog through the Search use case. Enter a
-partial name or select options in the Base spirits, Flavors, and Alcohol content
-checkbox dropdowns, then click Search or press Enter. Each dropdown supports
-multiple selections and displays the selected count. Matching is case-insensitive;
-every name keyword must match. Within each dropdown, selected spirits, flavors,
-or alcohol ranges are alternatives (OR); different categories are combined with AND.
-Keywords do not have to be adjacent: `gin tonic` finds `Gin & Tonic` and `Gin and Tonic`.
-Results use the same list as Home. Select a result to pass its ID to Details.
-Each row shows its name, base spirits, up to two flavor tags, and recorded ABV
-with a Low/Medium/High label. Additional flavors appear as `+N`; hover over the row
-for all flavors and the ABV range. Missing metadata is explicitly labelled, and
-unknown ABV is distinct from 0%. These summaries follow the chosen interface language.
-Clear resets the name and all three dropdowns and restores the full catalog.
+1. Choose English, 简体中文, or Français. Closing the selector exits the app.
+2. Sign up with a username and password, then log in.
+3. The main window has a dark sidebar on the left (Explore, Favourites,
+   My recipes, Profile, the current language, and the signed-in user) and the
+   pages on the right. The UI uses the [FlatLaf](https://www.formdev.com/flatlaf/)
+   look and feel with a custom theme in `view/style/Theme.java`.
 
-A completely empty query requests a name or filter. No matches displays "No cocktails found."
-If catalog loading fails, Home stays open with an error. Retry Search with criteria,
-or click Clear to retry loading the full catalog. Successful reads are cached for
-the application session; failed reads are retried on the next request.
+**Explore (Home)** shows the 663 bundled cocktails as a grid of cards with
+name, glass icon, base spirits, flavor tags, and ABV. Above the grid is the
+search bar and a filter card:
+
+- Type part of a name and press Enter or click Search. Matching is
+  case-insensitive and every keyword must appear, in any order:
+  `gin tonic` finds `Gin & Tonic` and `Gin and Tonic`.
+- Click tags in the Base spirits, Flavors, and Alcohol rows to filter. Within a
+  row, any selected tag matches (OR); different rows and the name are combined
+  with AND. Selected tags appear under "Selected:"; click a chip to remove it.
+- Clear resets the name and every tag and restores the full catalog.
+- A completely empty query asks for a name or filter. No matches shows
+  "No cocktails found." If catalog loading fails, Home stays open with an error
+  and Search or Clear retries.
+
+Click a card to open its details panel with ingredients and instructions.
+From there you can mark it as a favourite (♥) or click **Customize** to edit a
+copy and save it as your own recipe.
+
+**Favourites**, **My recipes**, and **Profile** show the signed-in user's
+favourite cocktails and custom recipes. Select one to view it; a custom recipe
+can be reopened with Edit. Custom recipes are saved to
+`data/custom-recipes.json` (relative to the working directory) and are loaded
+again on the next start. Logout returns to the Login page.
 
 ### Search demo and verification
 
@@ -389,41 +441,24 @@ the application session; failed reads are retried on the next request.
 2. Clear, select Gin and Rum, and search without a name. Check that Gin & Tonic,
    Daiquiri, and Long Island Ice Tea appear: either selected spirit is sufficient.
    Enter `long island` and search again to narrow the results by name.
-3. Select a result and verify its Details, then Clear and verify catalog browsing.
+3. Open a result and verify its details, then Clear and verify catalog browsing.
 4. Search for `no-such-cocktail-xyz`; expect "No cocktails found."
 5. Clear, then Search with no criteria; expect the missing-input message.
-6. Select Bitter under Flavors and 20% ABV and above under Alcohol content; search
-   for `negroni` with Gin selected. Negroni should appear and remain clickable.
-7. Clear, select only Sweet and Fruity / Tropical, then Search. Results may match
-   either flavor. Clear again and verify that all dropdown counts are reset.
+6. Select Bitter under Flavors and High (≥20%) under Alcohol; search for
+   `negroni` with Gin selected. Negroni should appear and remain clickable.
+7. Clear, select only Sweet and Fruity / Tropical. Results may match either
+   flavor. Remove a chip under "Selected:" and check that the results update.
 
-Alcohol options are below 10% (including 0%), 10% to below 20%, 20% and above,
+Alcohol ranges are below 10% (including 0%), 10% to below 20%, 20% and above,
 and ABV not specified. The lowest range includes the 12 recipes recorded as 0% ABV.
 These ranges use the source recipe ABV, not a measured serving strength.
 Unknown ABV does not mean zero. Flavor families and their source tag
 mapping are documented in [Search metadata](docs/ARCHITECTURE.md#search-metadata-flavor-families-and-alcohol-ranges).
 Recipes with no mapped flavor tags do not match a selected flavor; they remain
-available when the flavor menu has no selection.
+available when no flavor is selected.
 
 Search runs offline against the 663 bundled recipes. Its data-access failure is a
-catalog failure, not a network/API failure. Runtime API integration belongs to the
-other feature owners.
-
-Run the focused Search tests and Checkstyle checks:
-
-```bash
-mvn test -Djava.awt.headless=true -Dtest='Search*Test' \
-  -Dcheckstyle.includes='**/search/**/*.java,**/SearchCocktailDataAccessObject.java,**/CocktailJsonReader.java,**/Cocktail.java,**/Tags.java'
-```
-
-Tests cover matching, collection isolation, state transitions, Enter and Clear,
-correct Details/Customize selection after filtering, startup failure and retry,
-DAO caching, flavor/ABV classification and range boundaries, multi-select filters,
-and searches against the actual bundled catalog. The focused command
-limits Checkstyle to Search and its metadata Reader/entities; normal project
-checks below still apply. See the
-[Search architecture](docs/ARCHITECTURE.md#search--filter) for dependency and
-sequence diagrams.
+catalog failure, not a network/API failure.
 
 ### Verify dataset loading
 
@@ -440,11 +475,7 @@ Lime juice: 22.5 ml
 Simple Syrup: 22.5 ml
 ```
 
-The check loads the full dataset once, then prints Daiquiri as a known sample.
-It is a separate dataset smoke check. Home also loads this catalog through the
-Search use case, without making network requests.
-
-### Run shared checks
+### Run tests and Checkstyle
 
 From the project root:
 
@@ -453,105 +484,47 @@ mvn test
 mvn verify
 ```
 
-Both commands run the team Checkstyle configuration during `validate`.
-`mvn verify` also builds the JAR. IntelliJ Build Project alone does not necessarily
-run Maven tests or Checkstyle. The opening-window test is skipped in headless environments.
+Both commands run the team Checkstyle configuration during `validate` and then
+the JUnit 5 tests. `mvn test` currently passes with no Checkstyle violations and
+all 272 tests green. Tests cover every use case (Search, Click/Details,
+Favourite, Customize, View Custom Recipe, Signup, Login, Logout, Profile),
+language selection and recipe translations, account isolation, and the
+Clean Architecture dependency rule.
+
+Some tests build Swing windows. On a machine without a display, run them under
+a virtual display, for example `xvfb-run mvn test` on Linux.
 
 Reports are in `target/checkstyle-result.xml` and `target/surefire-reports/`.
-`target/` is ignored by Git. The JAR is not a standalone executable bundle; Gson
-remains a runtime dependency. Use IntelliJ for launching at this stage.
+`target/` is ignored by Git. IntelliJ Build Project alone does not run Maven
+tests or Checkstyle. The JAR built by `mvn verify` is not a standalone bundle
+(Gson and FlatLaf are runtime dependencies), so launch from IntelliJ.
 
 ---
 
 ## Notes
 
-### Local dataset and shared scaffold status
-
 - The Bar Assistant snapshot contains 663 recipes, 296 ingredient records, and
   8 auxiliary JSON files. Images are not bundled.
 - [Dataset source/version](src/main/resources/bar-assistant/SOURCE.md) and
   [upstream license](src/main/resources/bar-assistant/LICENSE) are included.
-- `CocktailJsonReader.readAll()` returns a new unmodifiable `List<Cocktail>` per call;
-  it does not cache, search, or save user data.
-- `cocktail-index.txt` lists recipe resource paths and must be regenerated if recipe
-  files are added or removed. The separate Daiquiri example is not counted twice.
-- Existing Entity mapping covers ID, name, and ingredient name/amount/unit only;
-  instructions/description are shared follow-up work.
-- Implemented shared code includes Main/AppBuilder, the opening Home layout,
-  offline JSON reading, JUnit checks, and Checkstyle. The four feature groups
-  contain empty CA declarations; their Views and behaviour remain owner work.
+- `cocktail-index.txt` lists recipe resource paths and must be regenerated if
+  recipe files are added or removed.
+- UI text lives in `src/main/resources/i18n/messages*.properties`; Chinese and
+  French recipe translations are in `recipes_zh.json` and `recipes_fr.json`.
+  See [Language support](docs/LANGUAGE.md).
 - The structure follows the [course CA Login Lab](https://github.com/CSC207-2026F-UofT/ca-login/blob/main/LAB_INSTRUCTIONS.md).
-- See [course checklist](docs/COURSE_REQUIREMENTS.md) for outstanding requirements.
+- See [course checklist](docs/COURSE_REQUIREMENTS.md) for course requirements.
 
-### Temporary Team Guide — Remove Before Final Submission
+### Code ownership
 
-> This section is a temporary handoff guide. Remove it before final submission.
-> The four feature packages contain **empty class/interface declarations only**:
-> no fields, constructors, methods, business logic, or feature wiring.
-> Owners may change or remove these starting files as their use cases require.
+All Java paths are relative to `src/main/java/org/example/cocktailcraft/`.
 
-#### Ownership
-
-All Java paths below are relative to `src/main/java/org/example/cocktailcraft/`.
-Each owner completes their feature's use case classes, adapters, Views, concrete
-data access implementation, and tests.
-
-| Owner | Feature | Packages and Views |
+| Owner | Feature | Main packages |
 |---|---|---|
-| Qinli | Search & Filter | `use_case/search/`, `interface_adapter/search/`, `view/search/`. `SearchView.java` supports name input and base-spirit, flavor, and ABV dropdowns, Search, Enter, and Clear; see the Search documentation above. |
-| Enhao | Customize | `use_case/customize/`, `interface_adapter/customize/`, `view/customize/`. The View folder is empty, tracked with `.gitkeep`. |
-| Jiaqi | Profile and Account | `use_case/profile/`, `interface_adapter/profile/`, `view/profile/`. The View folder is empty, tracked with `.gitkeep`. |
-| Wenqian | Browse, Details, and Favourites | `use_case/browse/`, `interface_adapter/browse/`, `view/browse/`. `MainPageView.java` currently contains only the opening Home layout. Other Views are not created yet. |
+| Qinli | Search & Filter | `use_case/search/` (with `filter/`), `interface_adapter/search/`, `view/search/` |
+| Enhao | Customize, My Custom Cocktails, Language | `use_case/customize/`, `use_case/view_custom_recipe/` and their adapters/views, `view/language/` |
+| Jiaqi | Sign Up, Login, Logout, Profile | `use_case/signup/`, `login/`, `logout/`, `profile/`, `session/` and their adapters/views |
+| Wenqian | Browse, Details, Favourites | `view/browse/`, `use_case/click/`, `use_case/favourite/` and their adapters/views |
 
-Owners decide whether to split their feature into additional use cases. No
-Login, Details, Favourite, or Customize page has been implemented for them.
-
-#### Starting files and their intended purpose
-
-`<Feature>` means Search, Customize, Profile, or Browse. Every feature has the
-same starting filenames. These declarations do not define final contracts.
-
-| Package | File | Intended purpose when implemented |
-|---|---|---|
-| `use_case/<feature>/` | `<Feature>InputBoundary.java` | Entry interface for the use case. |
-| `use_case/<feature>/` | `<Feature>InputData.java` | Data submitted to the use case. |
-| `use_case/<feature>/` | `<Feature>Interactor.java` | Validation and business rules. |
-| `use_case/<feature>/` | `<Feature>OutputBoundary.java` | Interface for reporting the outcome. |
-| `use_case/<feature>/` | `<Feature>OutputData.java` | Data returned by a successful use case. |
-| `use_case/<feature>/` | `<Feature>DataAccessInterface.java` | Storage operations required by the use case; implemented by a concrete DAO in `data_access/`. |
-| `interface_adapter/<feature>/` | `<Feature>Controller.java` | Converts View input into a use case request. |
-| `interface_adapter/<feature>/` | `<Feature>Presenter.java` | Converts use case output into display state. |
-| `interface_adapter/<feature>/` | `<Feature>ViewModel.java` | Exposes display state and update notifications. |
-| `interface_adapter/<feature>/` | `<Feature>State.java` | Holds fields displayed by the View. |
-
-#### Implemented shared files
-
-| File / location | What already works and what it is for |
-|---|---|
-| `app/Main.java` | Starts the application on the Swing EDT. |
-| `app/AppBuilder.java` | Creates the JFrame and opening Home layout. Add completed feature wiring here later. |
-| `view/browse/MainPageView.java` | Displays the Home title, search area, inactive Profile button, and catalog placeholder. No catalog behaviour. |
-| `view/search/SearchView.java` | Collects name, base-spirit, flavor, and ABV selections and calls the Search controller; Clear resets every selection and restores browsing. |
-| `entity/Cocktail.java` | Stores ID, name, and ingredients. |
-| `entity/RecipeIngredient.java` | Stores ingredient name, amount (currently String), and unit. |
-| `data_access/CocktailJsonReader.java` | Reads one recipe or the indexed dataset into shared Entities; no searching, caching, or saving. |
-| `app/DataReadCheck.java` | Loads 663 recipes and prints Daiquiri as a smoke check. It is not Search. |
-| `src/main/resources/bar-assistant/` | Bundled JSON dataset, resource index, license, and source/version information. |
-| `src/test/java/` and `src/test/resources/` | Check Reader behaviour, basic dependency direction, and the opening window. Individual feature tests still need to be written. |
-| `pom.xml` and `config/checkstyle/checkstyle.xml` | Shared dependencies, Java 11 compilation, JUnit execution, and style checks. |
-
-#### Coordinate before changing shared code
-
-- **Entities and dataset access — everyone:** agree before changing Entity fields,
-  constructors, quantity types, or the Reader. Reuse the existing dataset; decide
-  together how completed features will access the loaded catalog.
-- **Home and result cards — Qinli and Wenqian:** coordinate changes to the opening
-  Home/search area, shared result display, and passing a cocktail ID to Details.
-- **Personal collections — Jiaqi, Enhao, and Wenqian:** agree on user identity and
-  Save/Load contracts. Jiaqi owns Profile composition, Enhao owns Custom Recipes,
-  and Wenqian owns Favourites.
-- **Application wiring and build — everyone:** coordinate AppBuilder, dependency,
-  and Checkstyle changes. Runtime API integration and user-data persistence are
-  not implemented. Each owner adds their own tests and submits reviewed PRs.
-
-**End of temporary guide — remove before final submission.**
+Shared code: `app/` (Main, AppBuilder), `entity/`, `data_access/`,
+`view/navigation/` (sidebar), and `view/style/` (theme and shared components).
