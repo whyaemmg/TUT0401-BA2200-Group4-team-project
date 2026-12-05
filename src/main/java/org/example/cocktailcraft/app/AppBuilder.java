@@ -82,6 +82,7 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JFrame;
@@ -115,6 +116,7 @@ public class AppBuilder {
     private ProfileViewModel profileViewModel;
     private ProfileView profileView;
     private ProfileController profileController;
+    private ClickViewModel profileFavouriteDetailsViewModel;
     private ProfileRecipeDataAccessInterface profileRecipeDataAccess;
 
     private ViewCustomRecipeViewModel viewCustomRecipeViewModel;
@@ -276,8 +278,7 @@ public class AppBuilder {
     public AppBuilder addCustomizeUseCase(Supplier<String> currentUserId) {
         final FileCustomRecipeDataAccessObject dataAccess =
                 new FileCustomRecipeDataAccessObject(
-                        Path.of("data", "custom-recipes.json")
-                );
+                        Path.of("data", "custom-recipes.json"));
 
         return addCustomizeUseCase(currentUserId, dataAccess);
     }
@@ -357,6 +358,12 @@ public class AppBuilder {
         profileView =
                 new ProfileView(profileViewModel, i18n);
 
+        profileFavouriteDetailsViewModel = new ClickViewModel();
+        final ClickInteractor favouriteDetailsInteractor = new ClickInteractor(
+                catalogReader, new ClickPresenter(profileFavouriteDetailsViewModel));
+        profileView.setClickController(new ClickController(favouriteDetailsInteractor));
+        profileView.setClickView(new ClickView(profileFavouriteDetailsViewModel, i18n));
+
         return this;
     }
 
@@ -384,7 +391,7 @@ public class AppBuilder {
                 new ViewCustomRecipeController(interactor);
 
         viewCustomRecipeView =
-                new ViewCustomRecipeView(
+                ViewCustomRecipeView.embedded(
                         viewCustomRecipeViewModel,
                         i18n);
 
@@ -449,7 +456,8 @@ public class AppBuilder {
                                 + "and Profile.");
             }
 
-            pages.add(viewCustomRecipeView, "recipeDetails");
+            profileView.setCustomRecipeView(viewCustomRecipeView);
+            profileView.setViewDetailsAction(viewCustomRecipeController::execute);
         }
 
         if (authenticationEnabled) {
@@ -492,36 +500,17 @@ public class AppBuilder {
                 }
             });
 
-            profileView.setBackAction(() ->
-                    cardLayout.show(pages, "home"));
-        }
+            profileView.setClearDetailsAction(() -> {
+                profileFavouriteDetailsViewModel.clearState();
 
-        if (viewCustomRecipeView != null) {
-            profileView.setViewDetailsAction(recipeId -> {
-                if (sessionDataAccessObject.isLoggedIn()) {
+                if (viewCustomRecipeViewModel != null) {
                     viewCustomRecipeViewModel.clearState();
-
-                    viewCustomRecipeController.execute(recipeId);
-
-                    cardLayout.show(pages, "recipeDetails");
                 }
             });
 
-            viewCustomRecipeView.setBackAction(() -> {
-                viewCustomRecipeViewModel.clearState();
-
-                if (sessionDataAccessObject.isLoggedIn()) {
-                    final String currentUserId =
-                            sessionDataAccessObject.getCurrentUserId();
-
-                    profileController.execute(currentUserId);
-
-                    cardLayout.show(pages, "profile");
-                } else {
-                    profileViewModel.clearState();
-
-                    cardLayout.show(pages, "login");
-                }
+            profileView.setBackAction(() -> {
+                profileViewModel.clearState();
+                cardLayout.show(pages, "home");
             });
         }
 
@@ -541,10 +530,6 @@ public class AppBuilder {
                     mainPageView.setCurrentUser(null);
 
                     profileViewModel.clearState();
-
-                    if (viewCustomRecipeViewModel != null) {
-                        viewCustomRecipeViewModel.clearState();
-                    }
 
                     if (customizeViewModel != null) {
                         customizeViewModel.setState(new CustomizeState());
@@ -581,7 +566,9 @@ public class AppBuilder {
 
         final JPanel content = new JPanel(new BorderLayout());
         content.add(pages, BorderLayout.CENTER);
-        content.add(new JLabel(i18n.text("language.current", i18n.getLanguage())), BorderLayout.SOUTH);
+        final JLabel languageIndicator = new JLabel(i18n.text("language.current", i18n.getLanguage()));
+        languageIndicator.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 12));
+        content.add(languageIndicator, BorderLayout.SOUTH);
         frame.setContentPane(content);
 
         if (authenticationEnabled) {

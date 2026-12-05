@@ -11,6 +11,15 @@ public class ProfileState {
     private List<ProfileRecipeSummary> customRecipes = List.of();
     private String errorMessage = "";
     private boolean profileSuccessful;
+    private List<String> favouriteIds = List.of();
+
+    public List<String> getFavouriteIds() {
+        return favouriteIds;
+    }
+
+    public void setFavouriteIds(List<String> favouriteIds) {
+        this.favouriteIds = List.copyOf(favouriteIds);
+    }
 
     public String getUsername() {
         return username;

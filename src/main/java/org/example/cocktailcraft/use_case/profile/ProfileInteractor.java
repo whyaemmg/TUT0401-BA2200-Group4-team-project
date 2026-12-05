@@ -52,6 +52,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
         final String requestedUserId = inputData.getUserId();
 
         final List<String> favouriteNames = new ArrayList<>();
+        final List<String> favouriteIds = new ArrayList<>();
         final List<ProfileRecipeSummary> customRecipes = new ArrayList<>();
 
         try {
@@ -68,6 +69,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
                         catalogDataAccess.get(cocktailId);
 
                 if (cocktail != null) {
+                    favouriteIds.add(cocktailId);
                     favouriteNames.add(cocktail.getName());
                 }
             }
@@ -83,6 +85,7 @@ public class ProfileInteractor implements ProfileInputBoundary {
 
             final ProfileOutputData outputData = new ProfileOutputData(
                     user.getName(),
+                    favouriteIds,
                     favouriteNames,
                     customRecipes
             );

@@ -1,33 +1,40 @@
 package org.example.cocktailcraft.view.profile;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.SwingConstants;
-import javax.swing.DefaultListCellRenderer;
+import javax.swing.JSplitPane;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 
+import org.example.cocktailcraft.interface_adapter.click.ClickController;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileState;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModel;
 import org.example.cocktailcraft.interface_adapter.profile.ProfileViewModelListener;
+import org.example.cocktailcraft.view.click.ClickView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeSummary;
+import org.example.cocktailcraft.view.view_custom_recipe.ViewCustomRecipeView;
 
 
 public class ProfileView extends JPanel
         implements ProfileViewModelListener {
+
+    private static final String EMPTY_DETAILS = "empty";
+    private static final String FAVOURITE_DETAILS = "favourite";
+    private static final String CUSTOM_RECIPE_DETAILS = "customRecipe";
 
     private final ProfileViewModel profileViewModel;
     private final I18n i18n;
@@ -41,19 +48,44 @@ public class ProfileView extends JPanel
     private final DefaultListModel<ProfileRecipeSummary>
             customRecipeModel = new DefaultListModel<>();
 
+    private final JList<String> favouriteList = new JList<>(favouriteModel);
+
     private final JList<ProfileRecipeSummary> customRecipeList =
             new JList<>(customRecipeModel);
 
     private final JButton backButton;
     private final JButton logoutButton;
-    private final JButton viewDetailsButton;
 
     private Runnable backAction = () -> { };
     private Runnable logoutAction = () -> { };
     private Consumer<String> viewDetailsAction = recipeId -> { };
 
+    private Runnable clearDetailsAction = () -> { };
+
+    private ClickController clickController;
+    private final CardLayout detailsLayout = new CardLayout();
+    private final JPanel detailsPanel = new JPanel(detailsLayout);
+
     public ProfileView(ProfileViewModel profileViewModel) {
         this(profileViewModel, new I18n(Language.ENGLISH));
+    }
+
+    public void setClickController(ClickController clickController) {
+        this.clickController = clickController;
+    }
+
+    public void setClickView(ClickView clickView) {
+        detailsPanel.add(clickView, FAVOURITE_DETAILS);
+        detailsLayout.show(detailsPanel, EMPTY_DETAILS);
+    }
+
+    public void setCustomRecipeView(ViewCustomRecipeView customRecipeView) {
+        detailsPanel.add(customRecipeView, CUSTOM_RECIPE_DETAILS);
+        detailsLayout.show(detailsPanel, EMPTY_DETAILS);
+    }
+
+    public void setClearDetailsAction(Runnable action) {
+        clearDetailsAction = action;
     }
 
     public ProfileView(ProfileViewModel profileViewModel,
@@ -69,13 +101,10 @@ public class ProfileView extends JPanel
         logoutButton = new JButton(
                 i18n.text("account.logout"));
 
-        viewDetailsButton = new JButton(
-                i18n.text("profile.view.details"));
-
-        viewDetailsButton.setEnabled(false);
-
         setBorder(BorderFactory.createEmptyBorder(
                 15, 15, 15, 15));
+
+        detailsPanel.add(new JPanel(), EMPTY_DETAILS);
 
         add(createHeader(), BorderLayout.NORTH);
         add(createContent(), BorderLayout.CENTER);
@@ -86,9 +115,6 @@ public class ProfileView extends JPanel
 
         logoutButton.addActionListener(
                 event -> logoutAction.run());
-
-        viewDetailsButton.addActionListener(
-                event -> openSelectedRecipe());
 
         profileViewModel.addListener(this);
 
@@ -114,10 +140,9 @@ public class ProfileView extends JPanel
 
     private JPanel createContent() {
         final JPanel content = new JPanel(
-                new GridLayout(1, 2, 10, 10));
+                new BorderLayout(10, 10));
 
-        final JList<String> favouriteList =
-                new JList<>(favouriteModel);
+        favouriteList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         customRecipeList.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
@@ -135,26 +160,32 @@ public class ProfileView extends JPanel
                                 cellHasFocus
                         ));
 
-        customRecipeList.addListSelectionListener(event ->
-                viewDetailsButton.setEnabled(
-                        customRecipeList.getSelectedValue() != null));
+        customRecipeList.addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                final ProfileRecipeSummary recipe = customRecipeList.getSelectedValue();
 
-        customRecipeList.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                if (event.getClickCount() == 2
-                        && event.getButton() == MouseEvent.BUTTON1) {
+                if (recipe != null) {
+                    favouriteList.clearSelection();
+                    clearDetailsAction.run();
+                    viewDetailsAction.accept(recipe.getRecipeId());
+                    detailsLayout.show(detailsPanel, CUSTOM_RECIPE_DETAILS);
+                } else if (favouriteList.isSelectionEmpty()) {
+                    clearDetails();
+                }
+            }
+        });
 
-                    final int index =
-                            customRecipeList.locationToIndex(
-                                    event.getPoint());
+        favouriteList.addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                final int index = favouriteList.getSelectedIndex();
 
-                    if (index >= 0
-                            && customRecipeList.getCellBounds(index, index)
-                            .contains(event.getPoint())) {
-                        customRecipeList.setSelectedIndex(index);
-                        openSelectedRecipe();
-                    }
+                if (index >= 0 && clickController != null) {
+                    customRecipeList.clearSelection();
+                    clearDetailsAction.run();
+                    clickController.execute(profileViewModel.getState().getFavouriteIds().get(index));
+                    detailsLayout.show(detailsPanel, FAVOURITE_DETAILS);
+                } else if (customRecipeList.isSelectionEmpty()) {
+                    clearDetails();
                 }
             }
         });
@@ -173,8 +204,21 @@ public class ProfileView extends JPanel
                 BorderFactory.createTitledBorder(
                         i18n.text("profile.custom.recipes")));
 
-        content.add(favouriteScroll);
-        content.add(customRecipeScroll);
+        final JPanel leftPanel = new JPanel(
+                new GridLayout(2, 1, 10, 10));
+
+        leftPanel.add(favouriteScroll);
+        leftPanel.add(customRecipeScroll);
+
+        final JSplitPane splitPane = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT,
+                leftPanel,
+                detailsPanel
+        );
+
+        splitPane.setResizeWeight(0.35);
+
+        content.add(splitPane, BorderLayout.CENTER);
 
         return content;
     }
@@ -186,7 +230,6 @@ public class ProfileView extends JPanel
         final JPanel buttons = new JPanel(
                 new FlowLayout(FlowLayout.CENTER));
 
-        buttons.add(viewDetailsButton);
         buttons.add(backButton);
         buttons.add(logoutButton);
 
@@ -208,6 +251,10 @@ public class ProfileView extends JPanel
                 i18n.text("account.username")
                         + ": " + state.getUsername());
 
+        favouriteList.clearSelection();
+        customRecipeList.clearSelection();
+        clearDetails();
+
         favouriteModel.clear();
         customRecipeModel.clear();
 
@@ -219,9 +266,6 @@ public class ProfileView extends JPanel
             customRecipeModel.addElement(recipe);
         }
 
-        customRecipeList.clearSelection();
-        viewDetailsButton.setEnabled(false);
-
         if (state.getErrorMessage().isEmpty()) {
             errorLabel.setText(" ");
         } else {
@@ -230,14 +274,9 @@ public class ProfileView extends JPanel
         }
     }
 
-    private void openSelectedRecipe() {
-        final ProfileRecipeSummary selectedRecipe =
-                customRecipeList.getSelectedValue();
-
-        if (selectedRecipe != null) {
-            viewDetailsAction.accept(
-                    selectedRecipe.getRecipeId());
-        }
+    private void clearDetails() {
+        clearDetailsAction.run();
+        detailsLayout.show(detailsPanel, EMPTY_DETAILS);
     }
 
     public void setViewDetailsAction(Consumer<String> action) {

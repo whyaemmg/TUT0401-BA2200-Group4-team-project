@@ -3,6 +3,8 @@ package org.example.cocktailcraft.app;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +22,9 @@ import javax.swing.JTable;
 import javax.swing.DefaultListCellRenderer;
 
 import org.example.cocktailcraft.data_access.FileCustomRecipeDataAccessObject;
+import org.example.cocktailcraft.entity.CustomRecipe;
 import org.example.cocktailcraft.view.browse.MainPageView;
+import org.example.cocktailcraft.view.click.ClickView;
 import org.example.cocktailcraft.view.language.Language;
 import org.example.cocktailcraft.view.login.LoginView;
 import org.example.cocktailcraft.view.profile.ProfileView;
@@ -200,64 +204,41 @@ class AccountIsolationIntegrationTest {
     void recipeDetailsAccessControlTest() throws Exception {
         withApplication(application -> {
             registerAndLogin(application, "Alice");
-
             saveCustomRecipe(application, "Alice Test Record");
+            saveCustomRecipe(application, "Alice Second Record");
 
-            final ProfileView profile =
-                    openProfile(application);
-
-            final ViewCustomRecipeView details =
-                    openRecipeDetails(application, 0);
-
-            assertTrue(containsLabelText(
-                    details, "Alice Test Record"));
-
-            backToProfile(application);
+            final ProfileView profile = openProfile(application);
+            final ViewCustomRecipeView details = openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Alice Test Record", "Alice Second Record");
 
             logout(application);
-
             registerAndLogin(application, "Bob");
-
             openProfile(application);
 
-            assertTrue(
-                    getProfileListContents(profile, 1).isEmpty());
-
-            assertFalse(find(profile, JButton.class,
-                    "View Details").isEnabled());
-
-            assertFalse(containsLabelText(
-                    details, "Alice Test Record"));
+            assertTrue(getProfileListContents(profile, 1).isEmpty());
+            assertTrue(getProfileList(profile, 1).isSelectionEmpty());
+            assertFalse(details.isVisible());
+            assertFalse(containsLabelText(details, "Alice Test Record"));
+            assertBlankDetails(details);
 
             backToHome(application);
-
             saveCustomRecipe(application, "Bob Test Record");
-
             openProfile(application);
-
-            openRecipeDetails(application, 0);
-
-            assertTrue(containsLabelText(
-                    details, "Bob Test Record"));
-
-            assertFalse(containsLabelText(
-                    details, "Alice Test Record"));
-
-            backToProfile(application);
+            openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Bob Test Record", "Alice Test Record");
 
             logout(application);
-
             login(application, "Alice");
-
             openProfile(application);
+            openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Alice Test Record", "Bob Test Record");
 
-            openRecipeDetails(application, 0);
-
-            assertTrue(containsLabelText(
-                    details, "Alice Test Record"));
-
-            assertFalse(containsLabelText(
-                    details, "Bob Test Record"));
+            changeStoredOwner((ProfileRecipeSummary) getProfileList(profile, 1).getModel().getElementAt(1));
+            openRecipeDetails(profile, 1);
+            assertNotNull(find(details, JLabel.class, "Recipe not found or access denied."));
+            assertFalse(containsLabelText(details, "Alice Test Record"));
+            assertFalse(containsLabelText(details, "Alice Second Record"));
+            assertBlankDetails(details);
         });
     }
 
@@ -295,43 +276,41 @@ class AccountIsolationIntegrationTest {
             assertEquals(1,
                     getProfileListContents(profile, 1).size());
 
-            final ViewCustomRecipeView details =
-                    openRecipeDetails(application, 0);
+            final ViewCustomRecipeView details = openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Alice Test Record", "Bob Test Record");
 
-            assertTrue(containsLabelText(
-                    details, "Alice Test Record"));
+            final ClickView favouriteDetails = find(profile, ClickView.class, null);
+            getProfileList(profile, 0).setSelectedIndex(0);
+            assertTrue(favouriteDetails.isVisible());
+            assertFalse(getDetailsAreas(favouriteDetails).get(0).getText().isEmpty());
+            assertTrue(getProfileList(profile, 1).isSelectionEmpty());
+            assertFalse(details.isVisible());
+            assertFalse(containsLabelText(details, "Alice Test Record"));
+            assertBlankDetails(details);
 
-            backToProfile(application);
+            openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Alice Test Record", "Bob Test Record");
+            assertTrue(getProfileList(profile, 0).isSelectionEmpty());
+            assertFalse(favouriteDetails.isVisible());
+            assertBlankDetails(favouriteDetails);
 
             logout(application);
 
             assertFalse(containsLabelText(profile, "Alice"));
-
-            assertTrue(
-                    getProfileListContents(profile, 0).isEmpty());
-
-            assertTrue(
-                    getProfileListContents(profile, 1).isEmpty());
-
-            assertFalse(find(profile, JButton.class,
-                    "View Details").isEnabled());
-
-            assertFalse(containsLabelText(
-                    details, "Alice Test Record"));
-
+            assertTrue(getProfileListContents(profile, 0).isEmpty());
+            assertTrue(getProfileListContents(profile, 1).isEmpty());
+            assertTrue(getProfileList(profile, 0).isSelectionEmpty());
+            assertTrue(getProfileList(profile, 1).isSelectionEmpty());
+            assertFalse(details.isVisible());
+            assertFalse(containsLabelText(details, "Alice Test Record"));
+            assertBlankDetails(details);
+            assertBlankDetails(favouriteDetails);
             assertFalse(favouriteButton.isEnabled());
+            assertFalse(find(home, JButton.class, "Profile").isEnabled());
 
-            final List<JTextArea> detailsAreas =
-                    new ArrayList<>();
-
-            collectComponents(
-                    details, JTextArea.class, detailsAreas);
-
-            assertEquals(2, detailsAreas.size());
-
-            for (JTextArea area : detailsAreas) {
-                assertTrue(area.getText().isEmpty());
-            }
+            final LoginView login = find(application, LoginView.class, null);
+            assertTrue(find(login, JTextField.class, null).getText().isEmpty());
+            assertEquals(0, find(login, JPasswordField.class, null).getPassword().length);
 
             final CustomizeView customize =
                     find(application, CustomizeView.class, null);
@@ -615,58 +594,53 @@ class AccountIsolationIntegrationTest {
         assertFalse(customize.isVisible());
     }
 
-    private ViewCustomRecipeView openRecipeDetails(
-            JFrame application, int recipeIndex) {
-
-        final ProfileView profile =
-                find(application, ProfileView.class, null);
-
-        final ViewCustomRecipeView details =
-                find(application, ViewCustomRecipeView.class, null);
-
+    private ViewCustomRecipeView openRecipeDetails(ProfileView profile, int recipeIndex) {
         assertTrue(profile.isVisible());
 
-        final List<JList<?>> lists = new ArrayList<>();
-
-        collectLists(profile, lists);
-
-        assertEquals(2, lists.size());
-
-        final JList<?> recipeList = lists.get(1);
-
+        final JList<?> recipeList = getProfileList(profile, 1);
         assertTrue(recipeIndex >= 0);
         assertTrue(recipeIndex < recipeList.getModel().getSize());
-
         recipeList.setSelectedIndex(recipeIndex);
 
-        final JButton detailsButton =
-                find(profile, JButton.class, "View Details");
-
-        assertTrue(detailsButton.isEnabled());
-
-        detailsButton.doClick(0);
-
+        final ViewCustomRecipeView details = find(profile, ViewCustomRecipeView.class, null);
         assertTrue(details.isVisible());
-        assertFalse(profile.isVisible());
-
+        assertTrue(profile.isVisible());
         return details;
     }
 
-    private void backToProfile(JFrame application) {
+    private void assertRecipeDetails(ViewCustomRecipeView details, String name, String otherName) {
+        assertNotNull(find(details, JLabel.class, "Recipe Name: " + name));
+        assertFalse(containsLabelText(details, otherName));
+        final List<JTextArea> areas = getDetailsAreas(details);
+        assertFalse(areas.get(0).getText().isBlank());
+        assertEquals("Software integration test.", areas.get(1).getText());
+    }
 
-        final ProfileView profile =
-                find(application, ProfileView.class, null);
+    private List<JTextArea> getDetailsAreas(Container details) {
+        final List<JTextArea> areas = new ArrayList<>();
+        collectComponents(details, JTextArea.class, areas);
+        assertEquals(2, areas.size());
+        return areas;
+    }
 
-        final ViewCustomRecipeView details =
-                find(application, ViewCustomRecipeView.class, null);
+    private void assertBlankDetails(Container details) {
+        for (JTextArea area : getDetailsAreas(details)) {
+            assertEquals("", area.getText());
+        }
+    }
 
-        assertTrue(details.isVisible());
+    private void changeStoredOwner(ProfileRecipeSummary summary) {
+        final FileCustomRecipeDataAccessObject storage =
+                new FileCustomRecipeDataAccessObject(tempDir.resolve("custom-recipes.json"));
 
-        find(details, JButton.class, "Back to Profile")
-                .doClick(0);
-
-        assertTrue(profile.isVisible());
-        assertFalse(details.isVisible());
+        try {
+            final CustomRecipe recipe = storage.findById(summary.getRecipeId()).orElseThrow();
+            storage.save(new CustomRecipe(
+                    recipe.getId(), "other-owner", recipe.getOriginalCocktailId(),
+                    recipe.getName(), recipe.getIngredients(), "Another owner's private instructions."));
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private boolean containsLabelText(
@@ -690,13 +664,7 @@ class AccountIsolationIntegrationTest {
     private List<String> getProfileListContents(
             ProfileView profile, int listIndex) {
 
-        final List<JList<?>> lists = new ArrayList<>();
-
-        collectLists(profile, lists);
-
-        assertEquals(2, lists.size());
-
-        final JList<?> list = lists.get(listIndex);
+        final JList<?> list = getProfileList(profile, listIndex);
         final List<String> contents = new ArrayList<>();
 
         for (int index = 0;
@@ -715,6 +683,13 @@ class AccountIsolationIntegrationTest {
         }
 
         return contents;
+    }
+
+    private JList<?> getProfileList(ProfileView profile, int listIndex) {
+        final List<JList<?>> lists = new ArrayList<>();
+        collectLists(profile, lists);
+        assertEquals(2, lists.size());
+        return lists.get(listIndex);
     }
 
     private void collectLists(

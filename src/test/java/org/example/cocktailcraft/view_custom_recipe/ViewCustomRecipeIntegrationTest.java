@@ -11,6 +11,7 @@ import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -26,6 +27,7 @@ import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustom
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeViewModel;
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeInteractor;
 import org.example.cocktailcraft.view.browse.MainPageView;
+import org.example.cocktailcraft.view.customize.CustomizeView;
 import org.example.cocktailcraft.view.login.LoginView;
 import org.example.cocktailcraft.view.profile.ProfileView;
 import org.example.cocktailcraft.view.signup.SignupView;
@@ -85,9 +87,12 @@ public class ViewCustomRecipeIntegrationTest {
                         find(content, ProfileView.class, null);
 
                 final ViewCustomRecipeView details =
-                        find(content,
-                                ViewCustomRecipeView.class,
-                                null);
+                        find(profile, ViewCustomRecipeView.class, null);
+
+                final List<JList<?>> lists = new ArrayList<>();
+                collectLists(profile, lists);
+                assertEquals(2, lists.size());
+                final JList<?> recipes = lists.get(1);
 
                 assertTrue(login.isVisible());
                 assertFalse(profile.isVisible());
@@ -104,14 +109,43 @@ public class ViewCustomRecipeIntegrationTest {
                 assertFalse(home.isVisible());
                 assertFalse(details.isVisible());
 
-                assertFalse(find(
-                        profile,
-                        JButton.class,
-                        "View Details").isEnabled());
+                assertEquals(0, lists.get(0).getModel().getSize());
+                assertEquals(0, recipes.getModel().getSize());
+                assertTrue(recipes.isSelectionEmpty());
+                assertTextAreas(details, "", "");
 
-                find(profile, JButton.class, "Back to Home")
-                        .doClick(0);
+                find(profile, JButton.class, "Back to Home").doClick(0);
+                assertTrue(home.isVisible());
+                assertFalse(profile.isVisible());
 
+                find(home, JList.class, null).setSelectedIndex(0);
+                find(home, JButton.class, "Customize").doClick(0);
+
+                final CustomizeView customize = find(content, CustomizeView.class, null);
+                assertTrue(customize.isVisible());
+                find(customize, JTextField.class, null).setText("Recipe A");
+                find(customize, JTextArea.class, null).setText("Sample instructions.");
+                find(customize, JButton.class, "Save").doClick(0);
+                find(customize, JButton.class, "Cancel").doClick(0);
+
+                find(home, JButton.class, "Profile").doClick(0);
+                assertEquals(1, recipes.getModel().getSize());
+                recipes.setSelectedIndex(0);
+                assertTrue(profile.isVisible());
+                assertTrue(details.isVisible());
+                assertFalse(home.isVisible());
+                assertNotNull(find(details, JLabel.class, "Recipe Name: Recipe A"));
+
+                final List<JTextArea> areas = new ArrayList<>();
+                collectComponents(details, JTextArea.class, areas);
+                assertEquals(2, areas.size());
+                assertFalse(areas.get(0).getText().isBlank());
+                assertEquals("Sample instructions.", areas.get(1).getText());
+
+                recipes.clearSelection();
+                assertFalse(details.isVisible());
+                assertTextAreas(details, "", "");
+                find(profile, JButton.class, "Back to Home").doClick(0);
                 assertTrue(home.isVisible());
                 assertFalse(profile.isVisible());
 
@@ -535,6 +569,17 @@ public class ViewCustomRecipeIntegrationTest {
         }
 
         return null;
+    }
+
+    private static void collectLists(Container parent, List<JList<?>> lists) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof JList<?>) {
+                lists.add((JList<?>) child);
+            }
+            if (child instanceof Container) {
+                collectLists((Container) child, lists);
+            }
+        }
     }
 
     private static <T extends Component> void collectComponents(
