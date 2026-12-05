@@ -102,7 +102,7 @@ public class ViewCustomRecipeIntegrationTest {
 
                 assertTrue(home.isVisible());
 
-                find(home, JButton.class, "Profile")
+                find(content, JButton.class, "Profile")
                         .doClick(0);
 
                 assertTrue(profile.isVisible());
@@ -128,7 +128,7 @@ public class ViewCustomRecipeIntegrationTest {
                 find(customize, JButton.class, "Save").doClick(0);
                 find(customize, JButton.class, "Cancel").doClick(0);
 
-                find(home, JButton.class, "Profile").doClick(0);
+                find(content, JButton.class, "Profile").doClick(0);
                 assertEquals(1, recipes.getModel().getSize());
                 recipes.setSelectedIndex(0);
                 assertTrue(profile.isVisible());
