@@ -95,11 +95,19 @@ public class CocktailJsonReader
             }
 
             return translate.apply(new Cocktail(id, name, ingredients,
-                    new Tags(baseSpirits, readFlavors(json)), instructions, readAbv(json)));
+                    new Tags(baseSpirits, readFlavors(json)), instructions, readAbv(json), readGlass(json)));
         } catch (JsonParseException | IllegalStateException | NullPointerException
                  | UnsupportedOperationException exception) {
             throw new IOException("Invalid cocktail JSON: " + resourcePath, exception);
         }
+    }
+
+    private static String readGlass(JsonObject json) {
+        JsonElement value = json.get("glass");
+        if (value == null || value.isJsonNull() || !value.isJsonPrimitive()) {
+            return null;
+        }
+        return value.getAsString();
     }
 
     private Double readAbv(JsonObject json) throws IOException {

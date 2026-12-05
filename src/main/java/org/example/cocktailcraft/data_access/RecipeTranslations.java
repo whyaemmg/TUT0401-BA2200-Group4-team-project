@@ -43,7 +43,8 @@ public final class RecipeTranslations {
                         translateUnit(item)))
                 .collect(Collectors.toList());
         return new Cocktail(cocktail.getId(), lookup("names", cocktail.getName()), ingredients,
-                cocktail.getTags(), lookup("instructions", cocktail.getInstructions()), cocktail.getAbv());
+                cocktail.getTags(), lookup("instructions", cocktail.getInstructions()), cocktail.getAbv(),
+                cocktail.getGlass());
     }
 
     private String translateUnit(RecipeIngredient ingredient) {

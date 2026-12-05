@@ -2,7 +2,9 @@ package org.example.cocktailcraft.view.customize;
 
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.view.style.Theme;
 import java.awt.BorderLayout;
+import java.awt.Font;
 import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,10 +75,16 @@ public class CustomizeView extends JPanel implements CustomizeViewModelListener 
         this.currentUserId = currentUserId;
 
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
         JPanel header = new JPanel(new BorderLayout(10, 10));
-        header.add(new JLabel(i18n.text("customize.title")), BorderLayout.NORTH);
+        JLabel title = new JLabel(i18n.text("customize.title"));
+        title.setFont(Theme.font(title, Font.BOLD, 22f));
+        header.add(title, BorderLayout.NORTH);
+        Theme.stylePrimary(saveButton);
+        Theme.styleOutline(cancelButton, Theme.TEXT);
+        ingredientTable.setRowHeight(30);
+        messageLabel.setForeground(Theme.PRIMARY);
 
         JPanel namePanel = new JPanel(new BorderLayout(10, 0));
         namePanel.add(new JLabel(i18n.text("recipe.name")), BorderLayout.WEST);

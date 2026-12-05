@@ -1,8 +1,5 @@
 package org.example.cocktailcraft.interface_adapter.favourite;
 
-import java.util.HashMap;
-import java.util.Map;
-
 public class FavouriteState {
     private boolean isFavourite = false;
     private String favouriteError;

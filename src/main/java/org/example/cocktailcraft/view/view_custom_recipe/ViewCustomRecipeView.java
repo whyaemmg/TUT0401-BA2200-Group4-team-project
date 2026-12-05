@@ -1,22 +1,28 @@
 package org.example.cocktailcraft.view.view_custom_recipe;
 
 import java.awt.BorderLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeState;
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeViewModel;
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeViewModelListener;
+import org.example.cocktailcraft.view.click.ClickView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.view.style.ScrollablePanel;
+import org.example.cocktailcraft.view.style.Theme;
 
 import org.example.cocktailcraft.entity.RecipeIngredient;
 
@@ -59,7 +65,18 @@ public class ViewCustomRecipeView extends JPanel
         this.viewModel = viewModel;
         this.i18n = i18n;
         this.embedded = embedded;
-        instructionsArea = embedded ? new JTextArea(6, 30) : new JTextArea();
+        instructionsArea = embedded ? ClickView.detailArea() : new JTextArea();
+        if (embedded) {
+            setOpaque(false);
+            ingredientsArea.setOpaque(false);
+            ingredientsArea.setFont(instructionsArea.getFont());
+            ingredientsArea.setForeground(Theme.TEXT);
+            ingredientsArea.setAlignmentX(LEFT_ALIGNMENT);
+            ingredientsArea.setBorder(instructionsArea.getBorder());
+            recipeNameLabel.setFont(Theme.font(recipeNameLabel, Font.BOLD, 20f));
+            recipeNameLabel.setForeground(Theme.TEXT);
+            errorLabel.setForeground(Theme.DANGER);
+        }
 
         ingredientsArea.setEditable(false);
         instructionsArea.setEditable(false);
@@ -69,7 +86,7 @@ public class ViewCustomRecipeView extends JPanel
         if (embedded) {
             instructionsArea.getAccessibleContext().setAccessibleName(i18n.text("instructions"));
             add(recipeNameLabel, BorderLayout.NORTH);
-            add(createEmbeddedSplitPane(), BorderLayout.CENTER);
+            add(createEmbeddedDetails(), BorderLayout.CENTER);
             add(errorLabel, BorderLayout.SOUTH);
         } else {
             ingredientsArea.setLineWrap(true);
@@ -102,18 +119,20 @@ public class ViewCustomRecipeView extends JPanel
         return header;
     }
 
-    private JSplitPane createEmbeddedSplitPane() {
-        final JPanel ingredientsPanel = new JPanel(new BorderLayout(5, 5));
-        ingredientsPanel.add(new JLabel(i18n.text("recipe.details.ingredients") + ":"), BorderLayout.NORTH);
-        ingredientsPanel.add(new JScrollPane(ingredientsArea), BorderLayout.CENTER);
-
-        final JPanel instructionsPanel = new JPanel(new BorderLayout(5, 5));
-        instructionsPanel.add(new JLabel(i18n.text("instructions.label")), BorderLayout.NORTH);
-        instructionsPanel.add(new JScrollPane(instructionsArea), BorderLayout.CENTER);
-
-        final JSplitPane details = new JSplitPane(JSplitPane.VERTICAL_SPLIT, ingredientsPanel, instructionsPanel);
-        details.setResizeWeight(0.6);
-        return details;
+    private JScrollPane createEmbeddedDetails() {
+        final JPanel details = new ScrollablePanel();
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        details.add(ClickView.heading(i18n.text("recipe.details.ingredients")));
+        details.add(ingredientsArea);
+        details.add(Box.createVerticalStrut(12));
+        details.add(ClickView.heading(i18n.text("instructions.label")));
+        details.add(instructionsArea);
+        final JScrollPane scroll = new JScrollPane(details,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        return scroll;
     }
 
     private JPanel createContent() {

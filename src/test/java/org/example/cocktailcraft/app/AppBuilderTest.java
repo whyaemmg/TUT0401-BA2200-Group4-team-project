@@ -80,7 +80,7 @@ class AppBuilderTest {
                     assertTrue(searchButton.isEnabled(), label);
                     assertEquals(1, searchButton.getActionListeners().length, label);
                 }
-                assertFalse(find(home, JButton.class, "Profile").isEnabled());
+                assertFalse(find(frame.getContentPane(), JButton.class, "Profile").isEnabled());
                 assertTrue(home.isVisible());
                 assertFalse(customize.isVisible());
                 JButton button = find(home, JButton.class, "Customize");
