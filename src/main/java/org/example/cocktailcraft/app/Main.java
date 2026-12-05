@@ -1,5 +1,7 @@
 package org.example.cocktailcraft.app;
 
+import java.nio.file.Path;
+
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
@@ -19,7 +21,7 @@ public class Main {
             return;
         }
 
-        JFrame application = new AppBuilder(language)
+        JFrame application = new AppBuilder(language, Path.of("data", "users.json"))
                 .addSearchView()
                 .addSearchUseCase()
                 .addClickUseCase()

@@ -1,6 +1,8 @@
 package org.example.cocktailcraft.data_access;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -80,5 +82,32 @@ public class InMemoryUserDataAccessObject
     @Override
     public boolean existsByID(String cocktailId) {
         return cocktailDataAccessObject.existsByID(cocktailId);
+    }
+
+    /**
+     * Restores a previously stored user without hashing the password again.
+     * @param user the stored user, including favourites
+     * @param passwordHash the stored password hash
+     */
+    protected void restoreUser(User user, String passwordHash) {
+        users.put(user.getName(), user);
+        passwordHashes.put(user.getName(), passwordHash);
+    }
+
+    /**
+     * Returns every stored user.
+     * @return a copy of the stored users
+     */
+    protected List<User> allUsers() {
+        return new ArrayList<>(users.values());
+    }
+
+    /**
+     * Returns the stored password hash for a username.
+     * @param username the username
+     * @return the stored hash, or null when the user does not exist
+     */
+    protected String passwordHashFor(String username) {
+        return passwordHashes.get(username);
     }
 }

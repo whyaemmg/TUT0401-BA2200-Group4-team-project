@@ -2,6 +2,7 @@ package org.example.cocktailcraft.app;
 
 import org.example.cocktailcraft.data_access.CocktailJsonReader;
 import org.example.cocktailcraft.data_access.RecipeTranslations;
+import org.example.cocktailcraft.data_access.FileUserDataAccessObject;
 import org.example.cocktailcraft.data_access.InMemoryUserDataAccessObject;
 import org.example.cocktailcraft.data_access.InMemorySessionDataAccessObject;
 import org.example.cocktailcraft.data_access.SearchCocktailDataAccessObject;
@@ -132,6 +133,15 @@ public class AppBuilder {
     }
 
     public AppBuilder(Language language) {
+        this(language, null);
+    }
+
+    /**
+     * Creates a builder whose accounts and favourites are saved to a file.
+     * @param language the interface language
+     * @param usersFile the JSON file for accounts, or null to keep them in memory
+     */
+    public AppBuilder(Language language, Path usersFile) {
         i18n = new I18n(language);
 
         RecipeTranslations translations =
@@ -139,8 +149,13 @@ public class AppBuilder {
 
         catalogReader = new CocktailJsonReader(translations::translate);
 
-        userDataAccessObject =
-                new InMemoryUserDataAccessObject(catalogReader);
+        if (usersFile == null) {
+            userDataAccessObject =
+                    new InMemoryUserDataAccessObject(catalogReader);
+        } else {
+            userDataAccessObject =
+                    new FileUserDataAccessObject(usersFile, catalogReader);
+        }
 
         sessionDataAccessObject =
                 new InMemorySessionDataAccessObject();

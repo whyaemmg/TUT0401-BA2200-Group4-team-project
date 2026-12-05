@@ -7,7 +7,9 @@ import org.example.cocktailcraft.interface_adapter.favourite.FavouriteState;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteViewModel;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteViewModelListener;
 
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;

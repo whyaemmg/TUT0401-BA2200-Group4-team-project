@@ -2,13 +2,25 @@ package org.example.cocktailcraft.click;
 
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.RecipeIngredient;
-import org.example.cocktailcraft.use_case.click.*;
+import org.example.cocktailcraft.use_case.click.ClickDataAccessInterface;
+import org.example.cocktailcraft.use_case.click.ClickInputData;
+import org.example.cocktailcraft.use_case.click.ClickInteractor;
+import org.example.cocktailcraft.use_case.click.ClickOutputBoundary;
+import org.example.cocktailcraft.use_case.click.ClickOutputData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClickInteractorTest {
 
