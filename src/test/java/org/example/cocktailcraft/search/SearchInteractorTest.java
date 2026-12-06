@@ -2,13 +2,17 @@ package org.example.cocktailcraft.search;
 
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.Tags;
+import org.example.cocktailcraft.entity.Tags.AlcoholRange;
 import org.example.cocktailcraft.entity.Tags.BaseSpirit;
+import org.example.cocktailcraft.entity.Tags.Flavor;
 import org.example.cocktailcraft.use_case.search.SearchDataAccessInterface;
 import org.example.cocktailcraft.use_case.search.SearchInputData;
 import org.example.cocktailcraft.use_case.search.SearchInteractor;
 import org.example.cocktailcraft.use_case.search.SearchOutputBoundary;
 import org.example.cocktailcraft.use_case.search.SearchOutputData;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -18,6 +22,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,6 +39,7 @@ class SearchInteractorTest {
         assertEquals(List.of(gin, rum), presenter.results.getResults());
         assertNull(presenter.error);
         assertEquals(1, presenter.successes);
+        assertTrue(presenter.results.isSearchPerformed());
     }
 
     @Test
@@ -60,6 +66,183 @@ class SearchInteractorTest {
         assertTrue(presenter.results.getResults().isEmpty());
         assertNull(presenter.error);
         assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+        assertTrue(presenter.results.isSearchPerformed());
+    }
+
+    @Test
+    void clearReturnsTheFullCatalogInBrowsingStateWithoutSearchCriteria() {
+        AtomicInteger reads = new AtomicInteger();
+        SearchInteractor interactor = new SearchInteractor(() -> {
+            reads.incrementAndGet();
+            return catalog;
+        }, presenter);
+
+        interactor.clear();
+
+        assertEquals(catalog, presenter.results.getResults());
+        assertFalse(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+        assertEquals(1, reads.get());
+    }
+
+    @ParameterizedTest(name = "Clear failure and retry, unchecked={0}")
+    @ValueSource(booleans = {false, true})
+    void clearReportsReadFailureAndAllowsRetry(boolean unchecked) {
+        AtomicInteger attempts = new AtomicInteger();
+        SearchInteractor interactor = new SearchInteractor(() -> {
+            if (attempts.getAndIncrement() == 0) {
+                IOException failure = new IOException("Unavailable");
+                if (unchecked) {
+                    throw new UncheckedIOException(failure);
+                }
+                throw failure;
+            }
+            return catalog;
+        }, presenter);
+
+        interactor.clear();
+
+        assertEquals("Unable to load the cocktail catalog. Please try again.", presenter.error);
+        assertNull(presenter.results);
+        assertEquals(1, presenter.failures);
+        assertEquals(0, presenter.successes);
+
+        interactor.clear();
+
+        assertEquals(catalog, presenter.results.getResults());
+        assertFalse(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.failures);
+        assertEquals(1, presenter.successes);
+        assertEquals(2, attempts.get());
+    }
+
+    @Test
+    void clearAfterSearchRestoresAllRecipesAndBrowsingState() {
+        SearchInteractor interactor = new SearchInteractor(() -> catalog, presenter);
+        interactor.execute(new SearchInputData("gin", Set.of(BaseSpirit.GIN)));
+        assertEquals(List.of(gin), presenter.results.getResults());
+        assertTrue(presenter.results.isSearchPerformed());
+
+        interactor.clear();
+
+        assertEquals(catalog, presenter.results.getResults());
+        assertFalse(presenter.results.isSearchPerformed());
+        assertEquals(2, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void flavorOnlySearchMatchesAnySelectedFlavorOnceAndIgnoresEmptyCategories() {
+        Cocktail sweet = taggedCocktail("Sweet", Set.of(), Set.of(Flavor.SWEET), null);
+        Cocktail sour = taggedCocktail("Sour", Set.of(), Set.of(Flavor.SOUR_CITRUS), null);
+        Cocktail both = taggedCocktail("Both", Set.of(), Set.of(Flavor.SWEET, Flavor.SOUR_CITRUS), null);
+        Cocktail bitter = taggedCocktail("Bitter", Set.of(), Set.of(Flavor.BITTER), null);
+        List<Cocktail> recipes = List.of(sour, bitter, both, sweet, gin);
+        SearchInteractor interactor = new SearchInteractor(() -> recipes, presenter);
+
+        interactor.execute(new SearchInputData("", Set.of(),
+                Set.of(Flavor.SWEET, Flavor.SOUR_CITRUS), Set.of()));
+
+        assertEquals(List.of(sour, both, sweet), presenter.results.getResults());
+        assertTrue(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void alcoholOnlySearchMatchesAnySelectedRangeIncludingZeroButNotUnknown() {
+        Cocktail zero = taggedCocktail("Zero", Set.of(), Set.of(), 0.0);
+        Cocktail low = taggedCocktail("Low", Set.of(), Set.of(), 9.99);
+        Cocktail medium = taggedCocktail("Medium", Set.of(), Set.of(), 10.0);
+        Cocktail high = taggedCocktail("High", Set.of(), Set.of(), 20.0);
+        SearchInteractor interactor = new SearchInteractor(() -> List.of(zero, medium, gin, high, low), presenter);
+
+        interactor.execute(new SearchInputData("", Set.of(), Set.of(), Set.of(AlcoholRange.LOW, AlcoholRange.HIGH)));
+
+        assertEquals(List.of(zero, high, low), presenter.results.getResults());
+        assertTrue(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void requiresEveryCategoryWhileAcceptingAlternativesWithinEachCategory() {
+        Cocktail ginMatch = taggedCocktail("Gin Fizz", Set.of(BaseSpirit.GIN), Set.of(Flavor.SOUR_CITRUS), 5.0);
+        Cocktail rumMatch = taggedCocktail("Rum Fizz", Set.of(BaseSpirit.RUM), Set.of(Flavor.SWEET), 15.0);
+        Cocktail mixedMatch = taggedCocktail("Mixed Fizz", Set.of(BaseSpirit.GIN, BaseSpirit.RUM),
+                Set.of(Flavor.SWEET, Flavor.SOUR_CITRUS), 15.0);
+        Cocktail wrongName = taggedCocktail("Gin Sour", Set.of(BaseSpirit.GIN), Set.of(Flavor.SWEET), 5.0);
+        Cocktail wrongSpirit = taggedCocktail("Vodka Fizz", Set.of(BaseSpirit.VODKA), Set.of(Flavor.SWEET), 5.0);
+        Cocktail wrongFlavor = taggedCocktail("Dry Fizz", Set.of(BaseSpirit.GIN), Set.of(Flavor.DRY), 5.0);
+        Cocktail wrongRange = taggedCocktail("Strong Fizz", Set.of(BaseSpirit.GIN), Set.of(Flavor.SWEET), 25.0);
+        List<Cocktail> recipes = List.of(wrongName, rumMatch, wrongSpirit,
+                mixedMatch, wrongFlavor, ginMatch, wrongRange);
+        SearchInteractor interactor = new SearchInteractor(() -> recipes, presenter);
+
+        interactor.execute(new SearchInputData("fizz", Set.of(BaseSpirit.GIN, BaseSpirit.RUM),
+                Set.of(Flavor.SWEET, Flavor.SOUR_CITRUS), Set.of(AlcoholRange.LOW, AlcoholRange.MEDIUM)));
+
+        assertEquals(List.of(rumMatch, mixedMatch, ginMatch), presenter.results.getResults());
+        assertTrue(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void validSearchOnAnEmptyCatalogReturnsAnEmptySearchResult() {
+        SearchInteractor interactor = new SearchInteractor(List::of, presenter);
+
+        interactor.execute(new SearchInputData("gin", Set.of()));
+
+        assertTrue(presenter.results.getResults().isEmpty());
+        assertTrue(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void clearOnAnEmptyCatalogReturnsAnEmptyBrowsingResult() {
+        SearchInteractor interactor = new SearchInteractor(List::of, presenter);
+
+        interactor.clear();
+
+        assertTrue(presenter.results.getResults().isEmpty());
+        assertFalse(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(1, presenter.successes);
+        assertEquals(0, presenter.failures);
+    }
+
+    @Test
+    void consecutiveSearchesReplaceAllPreviousCriteria() {
+        Cocktail sweetGin = taggedCocktail("Gin Fizz", Set.of(BaseSpirit.GIN), Set.of(Flavor.SWEET), 5.0);
+        Cocktail sourGin = taggedCocktail("Gin Sour", Set.of(BaseSpirit.GIN), Set.of(Flavor.SOUR_CITRUS), 25.0);
+        Cocktail sourRum = taggedCocktail("Rum Sour", Set.of(BaseSpirit.RUM), Set.of(Flavor.SOUR_CITRUS), 25.0);
+        Cocktail sweetRum = taggedCocktail("Rum Sweet", Set.of(BaseSpirit.RUM), Set.of(Flavor.SWEET), 15.0);
+        List<Cocktail> recipes = List.of(sweetGin, sourGin, sourRum, sweetRum);
+        SearchInteractor interactor = new SearchInteractor(() -> recipes, presenter);
+
+        interactor.execute(new SearchInputData("fizz", Set.of(BaseSpirit.GIN),
+                Set.of(Flavor.SWEET), Set.of(AlcoholRange.LOW)));
+        assertEquals(List.of(sweetGin), presenter.results.getResults());
+        interactor.execute(new SearchInputData(null, null, null, Set.of(AlcoholRange.HIGH)));
+        assertEquals(List.of(sourGin, sourRum), presenter.results.getResults());
+        interactor.execute(new SearchInputData("", Set.of(), Set.of(Flavor.SWEET), Set.of()));
+        assertEquals(List.of(sweetGin, sweetRum), presenter.results.getResults());
+        interactor.execute(new SearchInputData("rum", Set.of(), Set.of(), Set.of()));
+        assertEquals(List.of(sourRum, sweetRum), presenter.results.getResults());
+        assertTrue(presenter.results.isSearchPerformed());
+        assertNull(presenter.error);
+        assertEquals(4, presenter.successes);
+        assertEquals(0, presenter.failures);
     }
 
     @Test
@@ -151,6 +334,10 @@ class SearchInteractorTest {
 
     private static Cocktail cocktail(String id, String name, BaseSpirit... spirits) {
         return new Cocktail(id, name, List.of(), new Tags(Set.of(spirits)));
+    }
+
+    private static Cocktail taggedCocktail(String name, Set<BaseSpirit> spirits, Set<Flavor> flavors, Double abv) {
+        return new Cocktail(name, name, List.of(), new Tags(spirits, flavors), "", abv);
     }
 
     private static final class RecordingPresenter implements SearchOutputBoundary {
