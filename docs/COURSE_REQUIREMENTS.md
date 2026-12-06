@@ -31,15 +31,19 @@ This is a working summary, not a replacement for the official full rubric.
 - Presentation Delivery at Excellent or above requires all members to speak and
   completion within 15 minutes. Rehearse and prepare for design questions.
 
-## Current gaps
+## Current status
 
-- All individual use cases remain TODOs; only scaffold plumbing is implemented.
-- Runtime external API integration is not implemented.
-- User-data Save/Load is not implemented.
-- Images/cards and shared Entity additions are not implemented.
-- Individual use case tests, final diagrams, PR review evidence, and presentation
-  materials still need to be produced by the team.
+Checked against the Project Rubric (Nov 15) on 2026-12-06.
 
-The course User API may satisfy API usage and persistence, as stated in the
-course requirements, but its associated-JSON operations need documentation.
-TheCocktailDB is a candidate for Details images; the API choice is not hard-coded.
+| Requirement | Where it is met |
+|---|---|
+| One significant user story per member | Six user stories and use cases in the [README](../README.md#user-stories): Search & Filter (Qinli), Customize and Language (Enhao), Sign Up / Log In / Log Out / Profile (Jiaqi), Browse, Details and Favourites (Wenqian). |
+| External API at runtime | Wikimedia Action API supplies localized ingredient information in catalog Details. See [API Usage](../README.md#api-usage). |
+| Save and load user data | Accounts and favourites in `~/.cocktailcraft/users.json`; custom recipes in `data/custom-recipes.json`. Both reload after restarting and signing in. See [Data Persistence](../README.md#data-persistence). |
+| Clean Architecture | Entity, use case, interface adapter, and view layers; `DependencyRuleTest` checks that inner layers do not import outer layers. See [Architecture](ARCHITECTURE.md). |
+| Design patterns and SOLID | Composite search filters (`use_case/search/filter`), Observer ViewModel listeners, and data access interfaces for Dependency Inversion. |
+| Unit tests | `mvn test` runs the full suite with Checkstyle. |
+| Code quality | Checkstyle runs during `mvn test` and fails the build on violations. Changes reach `main` through reviewed pull requests. |
+
+The team will integrate the course User API for account persistence, and will
+prepare the presentation slides and demo data before the presentation.

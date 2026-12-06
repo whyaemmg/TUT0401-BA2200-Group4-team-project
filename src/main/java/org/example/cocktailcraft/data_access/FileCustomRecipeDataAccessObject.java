@@ -13,9 +13,13 @@ import java.util.Optional;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 import org.example.cocktailcraft.entity.CustomRecipe;
+import org.example.cocktailcraft.entity.RecipeIngredient;
 import org.example.cocktailcraft.use_case.customize.CustomizeDataAccessInterface;
 import org.example.cocktailcraft.use_case.profile.ProfileRecipeDataAccessInterface;
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDataAccessInterface;
@@ -73,7 +77,7 @@ public class FileCustomRecipeDataAccessObject
     }
 
     private List<CustomRecipe> readRecipes() throws IOException {
-        List<CustomRecipe> recipes = new ArrayList<>();
+        final List<CustomRecipe> recipes = new ArrayList<>();
 
         if (Files.notExists(filePath)) {
             return recipes;
@@ -82,41 +86,90 @@ public class FileCustomRecipeDataAccessObject
         try (Reader reader =
                      Files.newBufferedReader(filePath, StandardCharsets.UTF_8)) {
 
-            CustomRecipe[] savedRecipes =
-                    gson.fromJson(reader, CustomRecipe[].class);
+            // Parse into a JSON tree and build each recipe through its constructor.
+            // Letting Gson instantiate CustomRecipe directly would write its final
+            // fields by reflection, which JDK 26+ warns about (JEP 500).
+            final JsonElement root = JsonParser.parseReader(reader);
 
-            if (savedRecipes == null) {
+            if (root == null || !root.isJsonArray()) {
                 throw new IOException("Custom recipe file is empty or invalid.");
             }
 
-            for (CustomRecipe recipe : savedRecipes) {
-                if (recipe == null
-                        || recipe.getId() == null
-                        || recipe.getOwnerId() == null
-                        || recipe.getOriginalCocktailId() == null
-                        || recipe.getName() == null
-                        || recipe.getIngredients() == null) {
-
-                    throw new IOException("Invalid custom recipe data.");
-                }
-
-                recipes.add(new CustomRecipe(
-                        recipe.getId(),
-                        recipe.getOwnerId(),
-                        recipe.getOriginalCocktailId(),
-                        recipe.getName(),
-                        recipe.getIngredients(),
-                        recipe.getInstructions()
-                ));
+            for (JsonElement element : root.getAsJsonArray()) {
+                recipes.add(readRecipe(element));
             }
 
             return recipes;
-        } catch (JsonParseException | NullPointerException exception) {
+        } catch (JsonParseException | IllegalStateException exception) {
             throw new IOException(
                     "Unable to read custom recipe data.",
                     exception
             );
         }
+    }
+
+    private static CustomRecipe readRecipe(JsonElement element)
+            throws IOException {
+
+        if (element == null || !element.isJsonObject()) {
+            throw invalidRecipe();
+        }
+
+        final JsonObject fields = element.getAsJsonObject();
+        final String id = requiredString(fields, "id");
+        final String ownerId = requiredString(fields, "ownerId");
+        final String originalCocktailId =
+                requiredString(fields, "originalCocktailId");
+        final String name = requiredString(fields, "name");
+        final String instructions = optionalString(fields, "instructions");
+
+        final JsonElement storedIngredients = fields.get("ingredients");
+        if (storedIngredients == null || !storedIngredients.isJsonArray()) {
+            throw invalidRecipe();
+        }
+
+        final List<RecipeIngredient> ingredients = new ArrayList<>();
+        for (JsonElement item : storedIngredients.getAsJsonArray()) {
+            if (!item.isJsonObject()) {
+                throw invalidRecipe();
+            }
+            final JsonObject ingredient = item.getAsJsonObject();
+            ingredients.add(new RecipeIngredient(
+                    optionalString(ingredient, "ingredient"),
+                    optionalString(ingredient, "amount"),
+                    optionalString(ingredient, "unit")
+            ));
+        }
+
+        return new CustomRecipe(id, ownerId, originalCocktailId, name,
+                ingredients, instructions);
+    }
+
+    private static String requiredString(JsonObject fields, String key)
+            throws IOException {
+
+        final String value = optionalString(fields, key);
+        if (value == null) {
+            throw invalidRecipe();
+        }
+        return value;
+    }
+
+    private static String optionalString(JsonObject fields, String key)
+            throws IOException {
+
+        final JsonElement value = fields.get(key);
+        if (value == null || value.isJsonNull()) {
+            return null;
+        }
+        if (!value.isJsonPrimitive()) {
+            throw invalidRecipe();
+        }
+        return value.getAsString();
+    }
+
+    private static IOException invalidRecipe() {
+        return new IOException("Invalid custom recipe data.");
     }
 
     private void writeRecipes(List<CustomRecipe> recipes) throws IOException {

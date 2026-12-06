@@ -47,8 +47,7 @@ public class CustomRecipe {
     }
 
     public String getInstructions() {
-        // Gson leaves new fields null when loading older saved recipes.
-        return instructions == null ? "" : instructions;
+        return instructions;
     }
 }
 
