@@ -575,7 +575,7 @@ mvn verify
 mvn -o -Djava.awt.headless=false clean verify
 ```
 
-The full graphical build passed **395 tests** with zero failures, errors, skips,
+The full graphical build passed **405 tests** with zero failures, errors, skips,
 or Checkstyle violations. It produced `target/TeamProject-1.0-SNAPSHOT.jar`.
 Maven's offline mode (`-o`) requires the dependencies and plugins to be downloaded first.
 
