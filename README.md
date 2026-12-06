@@ -21,10 +21,11 @@
 ## Project Description
 
 CocktailCraft is a Java Swing desktop application for discovering, customizing,
-and managing cocktail recipes. Users will browse recipes, search by name, base
-spirit, flavor, and alcohol content, view recipe details, save favourites, and create
-personal recipe variations. A personal profile will provide access to each user's
-favourites and customized recipes across application sessions.
+and managing cocktail recipes. Users browse the bundled catalog, search by name,
+base spirit, flavor, and alcohol content, and view recipe details. Local accounts
+give each user a personal Profile with favourites and custom recipes that can be
+reopened after restarting and signing in again. The catalog Details panel offers
+localized ingredient information from Wikipedia for selected ingredients.
 
 ### Domain
 
@@ -141,41 +142,67 @@ The user is logged in.
 - Saved Custom Recipes remain available after restarting the application and logging in again.
 
 ### Use Case 3 [Jiaqi]
-INPUTS
-- Username: The username entered by the user.
-- Password: The password entered by the user.
-- Confirm Password: Required only when registering a new account.
-- Login, Sign Up, Profile, and Logout buttons.
 
-MAIN SUCCESS SCENARIO
-1. The user opens the Login page.
+**Inputs**
+
+- A username and password.
+- A password confirmation when registering.
+
+**Normal Flow — Log In, View Profile, and Log Out**
+
+1. The system displays the Login page after language selection.
 2. The user enters their username and password.
-3. The user clicks the "Login" button.
-4. The system verifies the username and password.
-5. If the credentials are valid, the system logs the user in and establishes the current-user session.
-6. The system navigates to the Home page after successful login.
-7. The user can access their personal profile from the Home page, which displays their username and Favourite Cocktails.
-8. When the user clicks "Logout", the system clears the current-user session and returns to the Login page.
+3. The user clicks **Log In**.
+4. The system verifies the credentials.
+5. The system starts the user's session and opens **Explore**.
+6. The user selects **Profile** from the sidebar.
+7. The system displays the user's username, saved favourites, and custom recipes.
+8. The user selects a saved item.
+9. The system displays the details of the selected item.
+10. The user clicks **Log Out**.
+11. The system clears the user's session and personal view state and returns to the Login page.
 
-EXTENSION
+**Normal Flow — Register**
 
-User does not have an account
-  1. The user clicks the "Sign Up" button on the Login page.
-  2. The system displays the Registration page.
-  3. The user enters a username, password, and password confirmation.
-  4. The user clicks the "Sign Up" button.
-  5. The system checks that the required fields are completed, the passwords match, and the username is available.
-  6. The system creates and saves the new account.
-  7. The system displays a registration success message and returns to the Login page.
-  8. The user continues from Step 2 of the Main Success Scenario.
+1. The user clicks **Create an account** on the Login page.
+2. The system displays the registration form.
+3. The user enters a username, password, and password confirmation.
+4. The user clicks **Sign Up**.
+5. The system validates the entries and saves the account.
+6. The system clears the registration form and returns to the Login page.
+7. The user signs in with the new credentials.
 
-Invalid username or password
-  1. The system displays an error message indicating that the username or password is incorrect.
-  2. The user can re-enter their credentials and try again.
+**Alternative Flows**
 
-Invalid registration information
-  1. If the system cannot verify the account because the data service is unavailable, it displays an error message.
-  2. The user remains on the Login page and can try again later.
+*Invalid sign-in details*
+
+1. The user submits a blank field or an incorrect username or password.
+2. The system displays a localized error and stays on the Login page.
+3. The user can enter their credentials again and retry.
+
+*Invalid registration details*
+
+1. The user submits a blank field, mismatched passwords, or a username already in use.
+2. The system displays a message for the specific problem and keeps the registration form open.
+3. The user can correct the information and retry.
+
+*Account storage error*
+
+1. The user submits valid registration details.
+2. The system displays a save error if it cannot save the account and keeps the registration form open.
+3. The user can retry registration.
+
+*Unreadable or invalid account file at startup*
+
+1. The user selects a language at startup.
+2. The system displays a load error and stops startup if it cannot read or validate the account file.
+
+**Postconditions**
+
+- Each saved account has a stable user ID.
+- Users can access only their own favourites and custom recipes. Saved data is
+  available after they restart the application and sign in again.
+- The application starts signed out, and logging out clears the active session.
 
 ### Use Case 4 [Wenqian]
 **INPUT**
@@ -241,7 +268,7 @@ The interface and built-in cocktail recipes are displayed in the selected langua
 1. The user starts CocktailCraft.
 2. The system displays the language selector.
 3. The user selects a language and confirms their choice.
-4. The system opens the Home page and uses the selected language throughout the current session.
+4. The system opens the sign-in page and uses the selected language throughout the current session.
 5. When the user opens a built-in cocktail, the system displays its name, ingredients, units, and preparation instructions in the selected language.
 
 **Alternative Flow**
@@ -256,7 +283,7 @@ The interface and built-in cocktail recipes are displayed in the selected langua
 |-------------|--------------|
 | Qinli | The user enters a name and/or selects base spirits, flavor families, or alcohol-content ranges. Search updates the Home list with matching recipes that can be opened in Details. Clear restores browsing. Missing input, no matches, and catalog failure have distinct messages. |
 | Enhao | The user customizes an existing cocktail recipe by changing its name, ingredients, quantities, units, and preparation instructions, then saves it as a separate Custom Recipe linked to their account. Through My Custom Cocktails, the user can list, reopen, and edit their saved recipes. Saved recipes remain available after restarting the application and logging in again. |
-| Jiaqi | The users register a new account, log in with their username and password, and access their personal profile to access saved cocktails. The system saves user account information so that users can log in again after restarting the application.|
+| Jiaqi | Users register, log in, and log out of local accounts with stable IDs. Each user's Profile shows their own favourites and custom recipes, which they can reopen after restarting and signing in again. In catalog Details, users can open localized Wikimedia ingredient information for supported ingredients. |
 | Wenqian | The user clicks a cocktail, the system display the ingredients and instructions of it. The user click 'Favourite' button, then save this cocktail to home page.|
 ---
 
@@ -281,6 +308,10 @@ The interface and built-in cocktail recipes are displayed in the selected langua
 - `ingredient`
 - `amount`
 - `unit`
+- `catalogId` is optional. The catalog reader copies it from the bundled ingredient's
+  `_id`, and localization preserves it while translating display text. Gson omits
+  this transient field when saving custom ingredients, so their JSON still contains
+  `ingredient`, `amount`, and `unit`.
 
 ### Entity 3
 
@@ -308,27 +339,74 @@ The interface and built-in cocktail recipes are displayed in the selected langua
 - `baseSpirits`
 - `flavors`
 
+### Entity 6
+
+**IngredientArticle** represents an immutable Wikipedia excerpt and its attribution.
+
+- `title`
+- `excerpt`
+- `sourceUrl`
+- `licenseName`
+- `licenseUrl`
+- `revisionId`
+
 ---
 
 ## API Usage
 
-**API Name:** TheCocktailDB — planned.
+**API Name**
 
-**Documentation:** [Official API documentation](https://www.thecocktaildb.com/api.php)
+Wikimedia Action API
 
-**How it is used in the program:** Planned image lookup for Cocktail Details,
-with matching and fallback behaviour owned by Wenqian. The bundled Bar Assistant
-recipe remains the recipe source.
+**Documentation**
 
-**API Name:** Course User API — planned.
+[Query API](https://www.mediawiki.org/wiki/API:Query) ·
+[TextExtracts](https://www.mediawiki.org/wiki/Extension:TextExtracts) ·
+[Page information](https://www.mediawiki.org/wiki/API:Info)
 
-**Documentation:** [Course Login example, db-user branch](https://github.com/CSC207-2026F-UofT/ca-login/tree/db-user)
+**How it is used in the program**
 
-**How it is used in the program:** Account storage for Sign Up and Login
-(username and password), owned by Jiaqi.
+The application uses the bundled Bar Assistant dataset for offline catalog data and
+the Wikimedia Action API for live ingredient information. In catalog Details,
+**Ingredient information** opens a Wikipedia excerpt for strawberry, lemon, mint,
+ginger, or cinnamon in English, French, or Simplified Chinese. The dialog credits
+Wikipedia contributors and links to the source article and its CC BY-SA 4.0 licence.
 
-The Bar Assistant dataset is a bundled offline snapshot; loading it does not
-count as runtime external API usage.
+Lookups run in the background to keep the interface responsive. They use only
+selected public article titles, require internet access, and need no API key.
+Personal account and recipe data stays on the device. If a lookup fails, the
+application shows a localized error and the offline catalog remains available.
+
+**Verification**
+
+Live lookups through the application displayed the strawberry article and its
+attribution in all three supported languages. Automated tests use mock responses.
+
+## Data Persistence
+
+- `~/.cocktailcraft/users.json` stores accounts and ordered favourites. Each
+  account has a stable user ID and a salted verifier for its password.
+- `data/custom-recipes.json` stores custom recipes relative to the working
+  directory. Each recipe is linked to its owner's user ID.
+- These files stay on the local device. Users can reopen saved data after
+  restarting and signing in again. The session lives in memory and ends on
+  logout or when the application closes.
+- If an account or favourite update fails to save, the application displays an
+  error and keeps the previous saved state. An invalid or unreadable account
+  file stops startup with a message.
+
+### Verify save and reload
+
+In IntelliJ, set the working directory to a disposable copy of the project and
+use `-Duser.home=/absolute/path/to/temporary-home` as a VM option. Keep both
+paths the same when restarting.
+
+1. Register and sign in with a synthetic account. Favourite a catalog entry and
+   save a copy through **Customize** with a neutral name such as `Sample recipe`.
+2. Close and reopen the app. Confirm it opens at **Log In**, then sign in with the
+   same account. Check **My Favourites** and **My recipes** for the saved entries.
+3. Use **Log Out**, then register and sign in with a second synthetic account.
+   Its Profile should start with empty favourites and custom recipes.
 
 ---
 
@@ -363,10 +441,14 @@ classDiagram
     MainPageView o-- SearchView : search bar and tag filters
 ```
 
-Each use case follows Clean Architecture: View → Controller → InputBoundary →
-Interactor → OutputBoundary → Presenter → ViewModel → View, with data access
-behind a `DataAccessInterface` in `use_case/`. `DependencyRuleTest` checks the
-dependency direction. See [architecture handoff](docs/ARCHITECTURE.md) for package details.
+In Clean Architecture, the view sends input through a controller to an interactor.
+The interactor sends results through an output boundary to a presenter, which
+updates the ViewModel. [Architecture handoff](docs/ARCHITECTURE.md)
+
+Dependency Inversion means the use cases depend on interfaces for storage and
+HTTP. `FileUserDataAccessObject` implements `UserDataAccess` for signup, login,
+favourites, and Profile. `WikimediaApiClient` implements
+`IngredientInformationDataAccessInterface`. `AppBuilder` supplies both implementations.
 
 ### Sequence Diagrams
 
@@ -404,8 +486,9 @@ The Search sequence is documented in [Search architecture](docs/ARCHITECTURE.md#
 Run `org.example.cocktailcraft.app.Main`.
 
 1. Choose English, 简体中文, or Français. Closing the selector exits the app.
-2. Sign up with a username and password, then log in.
-3. The main window has a dark sidebar on the left (Explore, Favourites,
+2. Click **Create an account** to register, then enter your credentials on
+   **Log In**. On later launches, sign in with the same local account.
+3. The main window has a dark sidebar on the left (Explore, My Favourites,
    My recipes, Profile, the current language, and the signed-in user) and the
    pages on the right. The UI uses the [FlatLaf](https://www.formdev.com/flatlaf/)
    look and feel with a custom theme in `view/style/Theme.java`.
@@ -429,11 +512,15 @@ Click a card to open its details panel with ingredients and instructions.
 From there you can mark it as a favourite (♥) or click **Customize** to edit a
 copy and save it as your own recipe.
 
-**Favourites**, **My recipes**, and **Profile** show the signed-in user's
-favourite cocktails and custom recipes. Select one to view it; a custom recipe
-can be reopened with Edit. Custom recipes are saved to
-`data/custom-recipes.json` (relative to the working directory) and are loaded
-again on the next start. Logout returns to the Login page.
+For an eligible catalog recipe, click **Ingredient information** in Details.
+A single supported ingredient opens directly. For multiple ingredients, select
+an ingredient and click **Look up**. For example, open **Pimm’s Cup** and select
+strawberry. [API usage](#api-usage)
+
+**My Favourites**, **My recipes**, and **Profile** show the signed-in user's
+favourites and custom recipes. Select an item to view it. Use **Edit recipe**
+to reopen an owned custom recipe. **Log Out** on Profile clears the session
+and returns to **Log In**. [Data persistence and restart check](#data-persistence)
 
 ### Search demo and verification
 
@@ -482,14 +569,18 @@ From the project root:
 ```bash
 mvn test
 mvn verify
+mvn -o -Djava.awt.headless=false clean verify
 ```
 
-Both commands run the team Checkstyle configuration during `validate` and then
-the JUnit 5 tests. `mvn test` currently passes with no Checkstyle violations and
-all 272 tests green. Tests cover every use case (Search, Click/Details,
-Favourite, Customize, View Custom Recipe, Signup, Login, Logout, Profile),
-language selection and recipe translations, account isolation, and the
-Clean Architecture dependency rule.
+The full graphical build passed **385 tests** with zero failures, errors, skips,
+or Checkstyle violations. It produced `target/TeamProject-1.0-SNAPSHOT.jar`.
+Maven's offline mode (`-o`) requires the dependencies and plugins to be downloaded first.
+
+Tests cover the existing use cases, local persistence, restart and account
+isolation, localization, and ingredient IDs. A local mock server tests the
+Wikimedia client. Tests with fake responses cover the use case, controller,
+and Swing dialog, including stale responses and dialog positioning.
+`DependencyRuleTest` checks the Clean Architecture dependency direction.
 
 Some tests build Swing windows. On a machine without a display, run them under
 a virtual display, for example `xvfb-run mvn test` on Linux.
@@ -523,7 +614,7 @@ All Java paths are relative to `src/main/java/org/example/cocktailcraft/`.
 |---|---|---|
 | Qinli | Search & Filter | `use_case/search/` (with `filter/`), `interface_adapter/search/`, `view/search/` |
 | Enhao | Customize, My Custom Cocktails, Language | `use_case/customize/`, `use_case/view_custom_recipe/` and their adapters/views, `view/language/` |
-| Jiaqi | Sign Up, Login, Logout, Profile | `use_case/signup/`, `login/`, `logout/`, `profile/`, `session/` and their adapters/views |
+| Jiaqi | Sign Up, Login, Logout, Profile, local user persistence, Wikimedia Ingredient Information | `use_case/signup/`, `use_case/login/`, `use_case/logout/`, `use_case/profile/`, `use_case/session/` and their adapters/views. `data_access/FileUserDataAccessObject.java`, `data_access/UserDataAccess.java`, `data_access/remote/WikimediaApiClient.java`, `entity/IngredientArticle.java`, `use_case/ingredient_information/`, `interface_adapter/ingredient_information/`, `view/ingredient_information/`. |
 | Wenqian | Browse, Details, Favourites | `view/browse/`, `use_case/click/`, `use_case/favourite/` and their adapters/views |
 
 Shared code: `app/` (Main, AppBuilder), `entity/`, `data_access/`,
