@@ -16,5 +16,7 @@ public class FavouriteInputData {
         return cocktailID;
     }
 
-    User getUser() {return user;}
+    User getUser() {
+        return user;
+    }
 }
