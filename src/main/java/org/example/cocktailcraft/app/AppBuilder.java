@@ -465,6 +465,10 @@ public class AppBuilder {
             profileView.setCustomRecipeView(viewCustomRecipeView);
             profileView.setViewDetailsAction(viewCustomRecipeController::execute);
             profileView.setEditRecipeAction(this::editCustomRecipe);
+            viewCustomRecipeViewModel.addListener(() -> {
+                final ViewCustomRecipeState shown = viewCustomRecipeViewModel.getState();
+                profileView.setEditableRecipe(shown.isViewSuccessful() ? shown.getRecipeId() : null);
+            });
         }
 
         if (authenticationEnabled) {
@@ -499,7 +503,17 @@ public class AppBuilder {
         sidebar.setAction(SidebarView.Destination.EXPLORE, this::returnHome);
 
         if (profileView != null) {
-            sidebar.setAction(SidebarView.Destination.PROFILE, this::openProfile);
+            sidebar.setAction(SidebarView.Destination.PROFILE, () -> {
+                openProfile();
+                profileView.resetTabs();
+                sidebar.setActive(SidebarView.Destination.PROFILE);
+            });
+            profileView.setTabChangeAction(showingRecipes -> {
+                if (profileView.isVisible()) {
+                    sidebar.setActive(showingRecipes
+                            ? SidebarView.Destination.RECIPES : SidebarView.Destination.FAVOURITES);
+                }
+            });
             sidebar.setAction(SidebarView.Destination.FAVOURITES, () -> {
                 openProfile();
                 profileView.showFavourites();
@@ -539,6 +553,7 @@ public class AppBuilder {
                     sidebar.setSignedInUser(null);
 
                     profileViewModel.clearState();
+                    profileView.resetTabs();
 
                     if (customizeViewModel != null) {
                         customizeViewModel.setState(new CustomizeState());
@@ -628,6 +643,8 @@ public class AppBuilder {
 
     /** Opens the recipe editor on a saved custom recipe that is currently shown in the profile. */
     private void editCustomRecipe(String recipeId) {
+        // Load the recipe again so ownership is checked against the current session right before editing.
+        viewCustomRecipeController.execute(recipeId);
         final ViewCustomRecipeState shown = viewCustomRecipeViewModel.getState();
 
         if (!shown.isViewSuccessful() || !recipeId.equals(shown.getRecipeId())) {

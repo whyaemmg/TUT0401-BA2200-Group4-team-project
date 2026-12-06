@@ -991,5 +991,54 @@
       }
     ],
     "instructions": "1. Combine the ingredients into your mixing glass\n2. Stir with ice for 30-40 seconds\n3. Strain into a chilled stemmed cocktail glass11"
+  },
+  {
+    "id": "776ddf2a-3550-4900-aba0-c74756a36870",
+    "ownerId": "aae223ea-88aa-493d-b9b8-9d7f782cd3cc",
+    "originalCocktailId": "long-island-ice-tea",
+    "name": "长岛冰茶 plus",
+    "ingredients": [
+      {
+        "ingredient": "伏特加",
+        "amount": "15",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "银色龙舌兰酒",
+        "amount": "15",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "浅色朗姆酒",
+        "amount": "15",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "金酒",
+        "amount": "15",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "君度橙酒",
+        "amount": "15",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "柠檬汁",
+        "amount": "30",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "糖浆",
+        "amount": "20",
+        "unit": "毫升"
+      },
+      {
+        "ingredient": "可乐",
+        "amount": "1",
+        "unit": "补满"
+      }
+    ],
+    "instructions": "将所有成分添加到冰填满的高球杯中。\n轻轻搅拌。"
   }
 ]

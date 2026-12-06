@@ -9,6 +9,7 @@ import org.example.cocktailcraft.interface_adapter.search.SearchState;
 import org.example.cocktailcraft.interface_adapter.search.SearchViewModel;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.view.style.TextIcon;
 import org.example.cocktailcraft.view.style.Theme;
 import org.example.cocktailcraft.view.style.WrapLayout;
 
@@ -181,6 +182,8 @@ public class SearchView extends JPanel {
         selector.putClientProperty("FlatLaf.style", "foreground: " + Theme.hex(Theme.TEXT)
                 + "; focusWidth: 0; innerFocusWidth: 0; margin: 2,0,2,0");
         selector.setHorizontalAlignment(JButton.LEFT);
+        selector.setHorizontalTextPosition(JButton.LEADING);
+        selector.setIcon(new TextIcon("▾", Theme.font(selector, Font.PLAIN, 12f), Theme.MUTED));
         // Reserve space for the largest count so selecting options cannot grow the row.
         Dimension selectorSize = selector.getPreferredSize();
         selector.setPreferredSize(selectorSize);
@@ -215,6 +218,7 @@ public class SearchView extends JPanel {
             pills.add(pill);
         }
         selector.setComponentPopupMenu(dropdown);
+        selector.addActionListener(event -> dropdown.show(selector, 0, selector.getHeight()));
 
         GridBagConstraints titleConstraints = constraints(0, nextRow, nextRow == FILTER_FIRST_ROW ? 12 : 2, 2, 10);
         titleConstraints.anchor = GridBagConstraints.NORTHWEST;

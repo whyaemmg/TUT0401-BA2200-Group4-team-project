@@ -77,6 +77,8 @@ public class ProfileView extends JPanel
     private Runnable logoutAction = () -> { };
     private Consumer<String> viewDetailsAction = recipeId -> { };
     private Consumer<String> editRecipeAction;
+    private String editableRecipeId;
+    private Consumer<Boolean> tabChangeAction = showingRecipes -> { };
 
     private Runnable clearDetailsAction = () -> { };
 
@@ -230,7 +232,7 @@ public class ProfileView extends JPanel
         customRecipeList.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 final ProfileRecipeSummary recipe = customRecipeList.getSelectedValue();
-                editButton.setEnabled(recipe != null && editRecipeAction != null);
+                updateEditButton();
 
                 if (recipe != null) {
                     favouriteList.clearSelection();
@@ -277,6 +279,19 @@ public class ProfileView extends JPanel
         tabs.setFont(Theme.font(tabs, Font.BOLD, 14f));
         tabs.addTab(i18n.text("profile.favourites"), listScroll(favouriteList));
         tabs.addTab(i18n.text("profile.custom.recipes"), recipesTab);
+        tabs.addChangeListener(event -> {
+            final boolean showingRecipes = tabs.getSelectedIndex() == RECIPES_TAB;
+            // Leaving a tab drops its selection so the details panel never shows an item from a hidden list.
+            if (showingRecipes) {
+                favouriteList.clearSelection();
+            } else {
+                customRecipeList.clearSelection();
+            }
+            if (favouriteList.isSelectionEmpty() && customRecipeList.isSelectionEmpty()) {
+                clearDetails();
+            }
+            tabChangeAction.accept(showingRecipes);
+        });
 
         final RoundedPanel details = new RoundedPanel(new BorderLayout(), 18, 20);
         details.setPreferredSize(new Dimension(380, 300));
@@ -358,7 +373,39 @@ public class ProfileView extends JPanel
     /** Called with the selected custom recipe's id when the user presses "Edit recipe". */
     public void setEditRecipeAction(Consumer<String> action) {
         this.editRecipeAction = action;
-        editButton.setEnabled(action != null && !customRecipeList.isSelectionEmpty());
+        updateEditButton();
+    }
+
+    /**
+     * Records which custom recipe's details were loaded successfully (null when none or when loading failed).
+     * Editing is only offered for that recipe while it is selected.
+     */
+    public void setEditableRecipe(String recipeId) {
+        this.editableRecipeId = recipeId;
+        updateEditButton();
+    }
+
+    private void updateEditButton() {
+        final ProfileRecipeSummary recipe = customRecipeList.getSelectedValue();
+        editButton.setEnabled(editRecipeAction != null && recipe != null
+                && recipe.getRecipeId().equals(editableRecipeId));
+    }
+
+    /** Called with true when the custom recipes tab becomes visible and false for the favourites tab. */
+    public void setTabChangeAction(Consumer<Boolean> action) {
+        this.tabChangeAction = action;
+    }
+
+    /** Returns to the first tab with nothing selected, for example after logging out. */
+    public void resetTabs() {
+        favouriteList.clearSelection();
+        customRecipeList.clearSelection();
+        tabs.setSelectedIndex(FAVOURITES_TAB);
+        clearDetails();
+    }
+
+    public boolean isShowingCustomRecipes() {
+        return tabs.getSelectedIndex() == RECIPES_TAB;
     }
 
     public void setBackAction(Runnable action) {

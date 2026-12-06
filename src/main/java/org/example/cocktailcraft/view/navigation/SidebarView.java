@@ -8,6 +8,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.swing.BorderFactory;
@@ -77,10 +79,26 @@ public class SidebarView extends JPanel {
                 graphics.setColor(getBackground());
                 graphics.fillRect(0, 0, getWidth(), getHeight());
                 super.paintComponent(graphics);
+                if (isFocusOwner()) {
+                    graphics.setColor(Theme.ACCENT);
+                    graphics.drawRect(1, 1, getWidth() - 3, getHeight() - 3);
+                }
             }
         };
         button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setFocusable(false);
+        button.setFocusable(true);
+        button.setFocusPainted(false);
+        button.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent event) {
+                button.repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent event) {
+                button.repaint();
+            }
+        });
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setFont(Theme.font(button, Font.PLAIN, 14f));

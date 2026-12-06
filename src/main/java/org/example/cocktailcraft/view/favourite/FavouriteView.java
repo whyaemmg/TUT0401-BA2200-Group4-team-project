@@ -94,6 +94,7 @@ public class FavouriteView extends JPanel implements FavouriteViewModelListener 
     public void setCurrentCocktail(User user, String cocktailID) {
         this.user = user;
         this.cocktailID = cocktailID;
+        errorLabel.setText("");
         favouriteButton.setEnabled(favouriteController != null && user != null && cocktailID != null);
         showFavourite(user != null && cocktailID != null && user.isFavourite(cocktailID));
     }

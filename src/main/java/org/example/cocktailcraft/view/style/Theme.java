@@ -136,9 +136,8 @@ public final class Theme {
 
     /** A rounded pill that stays highlighted while selected, used for filter options. */
     public static void styleFilterChip(JToggleButton chip, Color selected) {
-        chip.setFocusable(false);
         chip.setFont(font(chip, Font.PLAIN, 13f));
-        chip.putClientProperty(STYLE, "arc: 999; margin: 3,12,3,12; focusWidth: 0; innerFocusWidth: 0;"
+        chip.putClientProperty(STYLE, "arc: 999; margin: 3,12,3,12; focusWidth: 1; innerFocusWidth: 0;"
                 + " background: #ffffff; foreground: " + hex(TEXT) + "; borderColor: " + hex(CONTROL_BORDER)
                 + "; selectedBackground: " + hex(selected) + "; selectedForeground: #ffffff");
     }
@@ -146,20 +145,20 @@ public final class Theme {
     public static void stylePrimary(JButton button) {
         button.setFont(font(button, Font.BOLD, 14f));
         button.putClientProperty(STYLE, "background: " + hex(PRIMARY) + "; foreground: #ffffff;"
-                + " borderWidth: 0; focusWidth: 0; innerFocusWidth: 0; margin: 7,18,7,18;"
+                + " borderWidth: 0; focusWidth: 1; innerFocusWidth: 0; margin: 7,18,7,18;"
                 + " hoverBackground: " + hex(PRIMARY_LIGHT) + "; pressedBackground: " + hex(PRIMARY_LIGHT));
     }
 
     public static void styleOutline(JButton button, Color color) {
         button.setFont(font(button, Font.BOLD, 13f));
         button.putClientProperty(STYLE, "background: #ffffff; foreground: " + hex(color)
-                + "; borderColor: " + hex(color) + "; focusWidth: 0; innerFocusWidth: 0; margin: 6,16,6,16");
+                + "; borderColor: " + hex(color) + "; focusWidth: 1; innerFocusWidth: 0; margin: 6,16,6,16");
     }
 
     public static void styleLink(JButton button) {
         button.setFont(font(button, Font.BOLD, 13f));
         button.putClientProperty("JButton.buttonType", "borderless");
-        button.putClientProperty(STYLE, "foreground: " + hex(PRIMARY) + "; focusWidth: 0; innerFocusWidth: 0");
+        button.putClientProperty(STYLE, "foreground: " + hex(PRIMARY) + "; focusWidth: 1; innerFocusWidth: 0");
     }
 
     /** Paints a white rounded card behind all of a container's children, padded on every side. */
