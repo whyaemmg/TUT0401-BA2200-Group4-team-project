@@ -92,7 +92,16 @@ class WikimediaApiClientTest {
         "ginger, zh, 薑, 姜",
         "cinnamon, en, Cinnamon, Cinnamon",
         "cinnamon, fr, Cannelle, Cannelle",
-        "cinnamon, zh, 桂皮, 桂皮"
+        "cinnamon, zh, 桂皮, 桂皮",
+        "pineapple-juice, en, Pineapple juice, Pineapple juice",
+        "pineapple-juice, fr, Jus d'ananas, Jus d'ananas",
+        "pineapple-juice, zh, 鳳梨汁, 凤梨汁",
+        "orange-juice, en, Orange juice, Orange juice",
+        "orange-juice, fr, Jus d'orange, Jus d'orange",
+        "orange-juice, zh, 橙汁, 橙汁",
+        "grapefruit-juice, en, Grapefruit juice, Grapefruit juice",
+        "grapefruit-juice, fr, Jus de pamplemousse, Jus de pamplemousse",
+        "grapefruit-juice, zh, 葡萄柚汁, 葡萄柚汁"
     })
     void requestsTheMappedTitleAndParsesAnAttributedArticle(String id, String language, String title,
                                                              String displayTitle)
@@ -109,6 +118,7 @@ class WikimediaApiClientTest {
         }
         respond(200, response.toString());
 
+        assertTrue(WikimediaApiClient.supportsIngredient(id));
         final IngredientArticle article = client.getArticle(id, language);
 
         assertEquals(displayTitle, article.getTitle());
@@ -138,10 +148,13 @@ class WikimediaApiClientTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"lemon-juice", "cinnamon-syrup", "Strawberry", " lime ", "mint&username=sample"})
+    @ValueSource(strings = {
+        "lime-juice", "lemon-juice", "cinnamon-syrup", "Strawberry", " lime ", "mint&username=sample"
+    })
     void rejectsUnsupportedIngredientIdsWithoutSendingRequests(String id) {
         respond(200, mintResponse().toString());
 
+        assertFalse(WikimediaApiClient.supportsIngredient(id));
         assertFailure(Reason.UNSUPPORTED_INGREDIENT, client, id, "en");
         assertTrue(requests.isEmpty());
     }

@@ -54,7 +54,10 @@ public final class WikimediaApiClient implements IngredientInformationDataAccess
             "lemon", Map.of("en", "Lemon", "fr", "Citron", "zh", "柠檬"),
             "mint", Map.of("en", "Mentha", "fr", "Menthe", "zh", "薄荷屬"),
             "ginger", Map.of("en", "Ginger", "fr", "Gingembre", "zh", "薑"),
-            "cinnamon", Map.of("en", "Cinnamon", "fr", "Cannelle", "zh", "桂皮")
+            "cinnamon", Map.of("en", "Cinnamon", "fr", "Cannelle", "zh", "桂皮"),
+            "pineapple-juice", Map.of("en", "Pineapple juice", "fr", "Jus d'ananas", "zh", "鳳梨汁"),
+            "orange-juice", Map.of("en", "Orange juice", "fr", "Jus d'orange", "zh", "橙汁"),
+            "grapefruit-juice", Map.of("en", "Grapefruit juice", "fr", "Jus de pamplemousse", "zh", "葡萄柚汁")
     );
 
     private final URI loopbackEndpoint;

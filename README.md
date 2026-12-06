@@ -368,9 +368,10 @@ Wikimedia Action API
 
 The application uses the bundled Bar Assistant dataset for offline catalog data and
 the Wikimedia Action API for live ingredient information. In catalog Details,
-**Ingredient information** opens a Wikipedia excerpt for strawberry, lemon, mint,
-ginger, or cinnamon in English, French, or Simplified Chinese. The dialog credits
-Wikipedia contributors and links to the source article and its CC BY-SA 4.0 licence.
+**Ingredient information** opens a Wikipedia excerpt in English, French, or
+Simplified Chinese for strawberry, lemon, mint, ginger, cinnamon, pineapple juice,
+orange juice, and grapefruit juice. The dialog credits Wikipedia contributors
+and links to the source article and its CC BY-SA 4.0 licence.
 
 Lookups run in the background to keep the interface responsive. They use only
 selected public article titles, require internet access, and need no API key.
@@ -379,8 +380,10 @@ application shows a localized error and the offline catalog remains available.
 
 **Verification**
 
-Live lookups through the application displayed the strawberry article and its
-attribution in all three supported languages. Automated tests use mock responses.
+Direct Wikimedia Action API checks validated the three juice article mappings.
+Live lookups through the application displayed the strawberry, pineapple juice,
+orange juice, and grapefruit juice articles with attribution in all three
+supported languages. Automated tests verify all 24 mappings using mock responses.
 
 ## Data Persistence
 
@@ -572,7 +575,7 @@ mvn verify
 mvn -o -Djava.awt.headless=false clean verify
 ```
 
-The full graphical build passed **385 tests** with zero failures, errors, skips,
+The full graphical build passed **395 tests** with zero failures, errors, skips,
 or Checkstyle violations. It produced `target/TeamProject-1.0-SNAPSHOT.jar`.
 Maven's offline mode (`-o`) requires the dependencies and plugins to be downloaded first.
 

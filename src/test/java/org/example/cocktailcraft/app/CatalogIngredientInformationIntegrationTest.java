@@ -66,6 +66,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class CatalogIngredientInformationIntegrationTest {
     private static final String CUP = "/bar-assistant/data/cocktails/pimms-cup/data.json";
+    private static final String MULTIPLE = "/bar-assistant/data/cocktails/missionarys-downfall/data.json";
     private static final String FIZZ = "/bar-assistant/data/cocktails/gunshop-fizz/data.json";
     private static final String UNSUPPORTED = "/bar-assistant/data/cocktails/8-amaro-sazerac/data.json";
     private static final String EXCERPT = "<html>A literal ingredient excerpt.</html>";
@@ -108,8 +109,8 @@ class CatalogIngredientInformationIntegrationTest {
             assertTrue(button(visibleDialogAfterClick(), "ingredient.info.lookup").isEnabled());
             final JComboBox<?> chooser = component(dialog(), JComboBox.class);
             assertEquals(2, chooser.getItemCount());
-            assertEquals("Citron", chooser.getItemAt(0));
-            assertEquals("Fraises", chooser.getItemAt(1));
+            assertEquals("Menthe", chooser.getItemAt(0));
+            assertEquals("Jus d'ananas", chooser.getItemAt(1));
             chooser.setSelectedIndex(1);
             assertTrue(requests.isEmpty());
             button(dialog(), "ingredient.info.lookup").doClick(0);
@@ -121,7 +122,7 @@ class CatalogIngredientInformationIntegrationTest {
             observeCompletion(finished);
         });
 
-        assertEquals(List.of("strawberry", "fr"), takeRequest());
+        assertEquals(List.of("pineapple-juice", "fr"), takeRequest());
         releaseAndAwait(finished);
         onEdt(() -> {
             assertEquals(1, callCount.get());
@@ -135,7 +136,7 @@ class CatalogIngredientInformationIntegrationTest {
             assertTrue(button(shown, "ingredient.info.license").isEnabled());
             final List<String> fields = components(shown, JTextField.class).stream()
                     .map(JTextField::getText).collect(Collectors.toList());
-            assertTrue(fields.containsAll(List.of("Fraise", "https://fr.wikipedia.org/wiki/Fraise",
+            assertTrue(fields.containsAll(List.of("Jus d'ananas", "https://fr.wikipedia.org/wiki/Jus_d%27ananas",
                     "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/")));
             assertTrue(component(home(), ClickView.class).isShowing());
         });
@@ -297,7 +298,7 @@ class CatalogIngredientInformationIntegrationTest {
         i18n = new I18n(language);
         final RecipeTranslations translations = new RecipeTranslations(language.getLocale().getLanguage());
         final CocktailJsonReader reader = new CocktailJsonReader(translations::translate);
-        final List<Cocktail> catalog = List.of(reader.read(CUP), reader.read(FIZZ), reader.read(UNSUPPORTED));
+        final List<Cocktail> catalog = List.of(reader.read(MULTIPLE), reader.read(FIZZ), reader.read(UNSUPPORTED));
         onEdt(() -> {
             frame = new AppBuilder(language, directory.resolve("users.json")).addSearchView()
                     .addSearchUseCase(() -> catalog)
@@ -327,8 +328,10 @@ class CatalogIngredientInformationIntegrationTest {
         if (failure != null) {
             throw failure;
         }
-        final String title = "fr".equals(code) ? "Fraise" : "Strawberry";
-        return new IngredientArticle(title, EXCERPT, URI.create("https://" + code + ".wikipedia.org/wiki/" + title),
+        final String title = "pineapple-juice".equals(id) ? "Jus d'ananas" : "Strawberry";
+        final String sourcePath = "pineapple-juice".equals(id) ? "Jus_d%27ananas" : "Strawberry";
+        return new IngredientArticle(title, EXCERPT,
+                URI.create("https://" + code + ".wikipedia.org/wiki/" + sourcePath),
                 "CC BY-SA 4.0", URI.create("https://creativecommons.org/licenses/by-sa/4.0/"), 42);
     }
 
