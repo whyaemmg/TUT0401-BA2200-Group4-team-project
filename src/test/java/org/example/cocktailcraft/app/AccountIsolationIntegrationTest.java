@@ -306,7 +306,7 @@ class AccountIsolationIntegrationTest {
             assertBlankDetails(details);
             assertBlankDetails(favouriteDetails);
             assertFalse(favouriteButton.isEnabled());
-            assertFalse(find(home, JButton.class, "Profile").isEnabled());
+            assertFalse(find(application, JButton.class, "Profile").isEnabled());
 
             final LoginView login = find(application, LoginView.class, null);
             assertTrue(find(login, JTextField.class, null).getText().isEmpty());
@@ -513,7 +513,7 @@ class AccountIsolationIntegrationTest {
 
         assertTrue(home.isVisible());
 
-        find(home, JButton.class, "Profile")
+        find(application, JButton.class, "Profile")
                 .doClick(0);
 
         assertTrue(profile.isVisible());

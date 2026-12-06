@@ -1,10 +1,12 @@
 package org.example.cocktailcraft.app;
 
+import java.awt.Dimension;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 import org.example.cocktailcraft.view.language.Language;
 import org.example.cocktailcraft.view.language.LanguageSelection;
+import org.example.cocktailcraft.view.style.Theme;
 
 public class Main {
 
@@ -13,6 +15,8 @@ public class Main {
     }
 
     private static void start() {
+        Theme.install();
+
         Language language = LanguageSelection.choose(null);
 
         if (language == null) {
@@ -34,6 +38,8 @@ public class Main {
                 .build();
 
         application.pack();
+        application.setSize(new Dimension(1320, 860));
+        application.setMinimumSize(new Dimension(1100, 720));
         application.setLocationRelativeTo(null);
         application.setVisible(true);
     }

@@ -1,10 +1,14 @@
 package org.example.cocktailcraft.view.signup;
 
+import java.awt.Font;
+import java.awt.Graphics;
+import javax.swing.BorderFactory;
 import org.example.cocktailcraft.interface_adapter.signup.SignupController;
 import org.example.cocktailcraft.interface_adapter.signup.SignupState;
 import org.example.cocktailcraft.interface_adapter.signup.SignupViewModel;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.view.style.Theme;
 
 import javax.swing.JPanel;
 import javax.swing.JLabel;
@@ -58,6 +62,13 @@ public class SignupView extends JPanel {
         loginButton = new JButton(i18n.text("account.back.to.login"));
 
         signupButton.setEnabled(false);
+
+        titleLabel.setFont(Theme.font(titleLabel, Font.BOLD, 22f));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        Theme.stylePrimary(signupButton);
+        Theme.styleLink(loginButton);
+        errorLabel.setForeground(Theme.DANGER);
+        setBackground(Theme.BACKGROUND);
 
         addControl(titleLabel, 0);
         addControl(usernameLabel, 1);
@@ -142,5 +153,11 @@ public class SignupView extends JPanel {
 
     public void setLoginAction(Runnable loginAction) {
         this.loginAction = loginAction;
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        Theme.paintCardBehind(graphics, this, 32);
     }
 }

@@ -99,18 +99,25 @@ class SearchViewTest {
                     ((JCheckBox) component).doClick(0);
                 }
             }
-            view.doLayout();
+            layoutAtWidth(view, initialSize.width);
             assertControlsFit(view);
-            view.setSize(initialSize.width - 100, initialSize.height);
-            view.doLayout();
+            layoutAtWidth(view, initialSize.width - 100);
             assertControlsFit(view);
             selector(view, "Clear").doClick(0);
             assertTrue(view.getSelectedBaseSpirits().isEmpty());
             assertTrue(view.getSelectedFlavors().isEmpty());
             assertTrue(view.getSelectedAlcoholRanges().isEmpty());
-            view.doLayout();
+            layoutAtWidth(view, initialSize.width - 100);
             assertControlsFit(view);
         });
+    }
+
+    /** Filter tags wrap onto more lines when space runs out, so give the bar the height it asks for. */
+    private static void layoutAtWidth(SearchView view, int width) {
+        view.setSize(width, view.getHeight());
+        view.doLayout();
+        view.setSize(width, view.getPreferredSize().height);
+        view.doLayout();
     }
 
     private static void assertControlsFit(SearchView view) {

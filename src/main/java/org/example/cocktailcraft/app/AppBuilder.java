@@ -34,6 +34,7 @@ import org.example.cocktailcraft.view.favourite.FavouriteView;
 import org.example.cocktailcraft.view.search.SearchView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
+import org.example.cocktailcraft.view.navigation.SidebarView;
 import org.example.cocktailcraft.data_access.FileCustomRecipeDataAccessObject;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizeController;
 import org.example.cocktailcraft.interface_adapter.customize.CustomizePresenter;
@@ -67,6 +68,7 @@ import org.example.cocktailcraft.view.profile.ProfileView;
 
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeController;
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipePresenter;
+import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeState;
 import org.example.cocktailcraft.interface_adapter.view_custom_recipe.ViewCustomRecipeViewModel;
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeDataAccessInterface;
 import org.example.cocktailcraft.use_case.view_custom_recipe.ViewCustomRecipeInteractor;
@@ -82,8 +84,6 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JFrame;
 
@@ -126,6 +126,11 @@ public class AppBuilder {
 
     private LogoutViewModel logoutViewModel;
     private LogoutController logoutController;
+
+    private CardLayout cardLayout;
+    private JPanel pages;
+    private SidebarView sidebar;
+    private String customizeReturnPage = "home";
 
     public AppBuilder() {
         this(Language.ENGLISH);
@@ -191,7 +196,7 @@ public class AppBuilder {
 
     public AppBuilder addFavouriteUseCase() {
         favouriteViewModel = new FavouriteViewModel();
-        favouriteView = new FavouriteView(favouriteViewModel);
+        favouriteView = new FavouriteView(favouriteViewModel, i18n);
 
         final FavouriteDataAccessInterface favouriteDataAccess =
                 userDataAccessObject;
@@ -419,8 +424,9 @@ public class AppBuilder {
         final JFrame frame = new JFrame("CocktailCraft");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        final CardLayout cardLayout = new CardLayout();
-        final JPanel pages = new JPanel(cardLayout);
+        cardLayout = new CardLayout();
+        pages = new JPanel(cardLayout);
+        sidebar = new SidebarView(i18n);
 
         if ((loginView == null) != (signupView == null)) {
             throw new IllegalStateException(
@@ -458,17 +464,22 @@ public class AppBuilder {
 
             profileView.setCustomRecipeView(viewCustomRecipeView);
             profileView.setViewDetailsAction(viewCustomRecipeController::execute);
+            profileView.setEditRecipeAction(this::editCustomRecipe);
+            viewCustomRecipeViewModel.addListener(() -> {
+                final ViewCustomRecipeState shown = viewCustomRecipeViewModel.getState();
+                profileView.setEditableRecipe(shown.isViewSuccessful() ? shown.getRecipeId() : null);
+            });
         }
 
         if (authenticationEnabled) {
             loginView.setSignupAction(() ->
-                    cardLayout.show(pages, "signup"));
+                    showPage("signup"));
 
             signupView.setLoginAction(() ->
-                    cardLayout.show(pages, "login"));
+                    showPage("login"));
 
             signupView.setSignupSuccessAction(() ->
-                    cardLayout.show(pages, "login"));
+                    showPage("login"));
 
             loginView.setLoginSuccessAction(() -> {
                 final String currentUserId =
@@ -484,20 +495,34 @@ public class AppBuilder {
                 }
 
                 mainPageView.setCurrentUser(currentUser);
-                cardLayout.show(pages, "home");
+                sidebar.setSignedInUser(currentUser.getName());
+                showPage("home");
             });
         }
 
+        sidebar.setAction(SidebarView.Destination.EXPLORE, this::returnHome);
+
         if (profileView != null) {
-            mainPageView.setProfileAction(() -> {
-                if (sessionDataAccessObject.isLoggedIn()) {
-                    final String currentUserId =
-                            sessionDataAccessObject.getCurrentUserId();
-
-                    profileController.execute(currentUserId);
-
-                    cardLayout.show(pages, "profile");
+            sidebar.setAction(SidebarView.Destination.PROFILE, () -> {
+                openProfile();
+                profileView.resetTabs();
+                sidebar.setActive(SidebarView.Destination.PROFILE);
+            });
+            profileView.setTabChangeAction(showingRecipes -> {
+                if (profileView.isVisible()) {
+                    sidebar.setActive(showingRecipes
+                            ? SidebarView.Destination.RECIPES : SidebarView.Destination.FAVOURITES);
                 }
+            });
+            sidebar.setAction(SidebarView.Destination.FAVOURITES, () -> {
+                openProfile();
+                profileView.showFavourites();
+                sidebar.setActive(SidebarView.Destination.FAVOURITES);
+            });
+            sidebar.setAction(SidebarView.Destination.RECIPES, () -> {
+                openProfile();
+                profileView.showCustomRecipes();
+                sidebar.setActive(SidebarView.Destination.RECIPES);
             });
 
             profileView.setClearDetailsAction(() -> {
@@ -508,10 +533,7 @@ public class AppBuilder {
                 }
             });
 
-            profileView.setBackAction(() -> {
-                profileViewModel.clearState();
-                cardLayout.show(pages, "home");
-            });
+            profileView.setBackAction(this::returnHome);
         }
 
         if (logoutController != null) {
@@ -528,8 +550,10 @@ public class AppBuilder {
             logoutViewModel.addListener(() -> {
                 if (logoutViewModel.getState().isLogoutSuccessful()) {
                     mainPageView.setCurrentUser(null);
+                    sidebar.setSignedInUser(null);
 
                     profileViewModel.clearState();
+                    profileView.resetTabs();
 
                     if (customizeViewModel != null) {
                         customizeViewModel.setState(new CustomizeState());
@@ -538,7 +562,7 @@ public class AppBuilder {
 
                     loginView.clearForm();
 
-                    cardLayout.show(pages, "login");
+                    showPage("login");
                 }
             });
         }
@@ -554,29 +578,89 @@ public class AppBuilder {
             customizeViewModel.setState(state);
             customizeViewModel.notifyStateChanged();
 
-            cardLayout.show(pages, "customize");
+            customizeReturnPage = "home";
+            showPage("customize");
         });
 
         customizeView.setCancelAction(() -> {
             customizeViewModel.setState(new CustomizeState());
             customizeViewModel.notifyStateChanged();
 
-            cardLayout.show(pages, "home");
+            if ("profile".equals(customizeReturnPage) && profileView != null) {
+                openProfile();
+                profileView.showCustomRecipes();
+                sidebar.setActive(SidebarView.Destination.RECIPES);
+            } else {
+                showPage("home");
+            }
         });
 
         final JPanel content = new JPanel(new BorderLayout());
+        content.add(sidebar, BorderLayout.WEST);
         content.add(pages, BorderLayout.CENTER);
-        final JLabel languageIndicator = new JLabel(i18n.text("language.current", i18n.getLanguage()));
-        languageIndicator.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 12));
-        content.add(languageIndicator, BorderLayout.SOUTH);
         frame.setContentPane(content);
 
         if (authenticationEnabled) {
-            cardLayout.show(pages, "login");
+            showPage("login");
         } else {
-            cardLayout.show(pages, "home");
+            showPage("home");
         }
 
         return frame;
+    }
+
+    /** Shows one page; the sidebar is only shown on pages used after signing in. */
+    private void showPage(String page) {
+        cardLayout.show(pages, page);
+        final boolean accountPage = "login".equals(page) || "signup".equals(page);
+        sidebar.setVisible(!accountPage);
+        if ("home".equals(page)) {
+            sidebar.setActive(SidebarView.Destination.EXPLORE);
+        } else if ("profile".equals(page)) {
+            sidebar.setActive(SidebarView.Destination.PROFILE);
+        } else {
+            sidebar.setActive(null);
+        }
+    }
+
+    private void openProfile() {
+        if (sessionDataAccessObject.isLoggedIn()) {
+            final String currentUserId =
+                    sessionDataAccessObject.getCurrentUserId();
+
+            profileController.execute(currentUserId);
+
+            showPage("profile");
+        }
+    }
+
+    private void returnHome() {
+        if (profileViewModel != null) {
+            profileViewModel.clearState();
+        }
+        showPage("home");
+    }
+
+    /** Opens the recipe editor on a saved custom recipe that is currently shown in the profile. */
+    private void editCustomRecipe(String recipeId) {
+        // Load the recipe again so ownership is checked against the current session right before editing.
+        viewCustomRecipeController.execute(recipeId);
+        final ViewCustomRecipeState shown = viewCustomRecipeViewModel.getState();
+
+        if (!shown.isViewSuccessful() || !recipeId.equals(shown.getRecipeId())) {
+            return;
+        }
+
+        final CustomizeState state = new CustomizeState();
+        state.setCustomRecipeId(recipeId);
+        state.setName(shown.getRecipeName());
+        state.setIngredients(shown.getIngredients());
+        state.setInstructions(shown.getInstructions());
+
+        customizeViewModel.setState(state);
+        customizeViewModel.notifyStateChanged();
+
+        customizeReturnPage = "profile";
+        showPage("customize");
     }
 }
