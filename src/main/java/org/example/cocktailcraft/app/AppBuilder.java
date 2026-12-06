@@ -3,8 +3,11 @@ package org.example.cocktailcraft.app;
 import org.example.cocktailcraft.data_access.CocktailJsonReader;
 import org.example.cocktailcraft.data_access.RecipeTranslations;
 import org.example.cocktailcraft.data_access.InMemoryUserDataAccessObject;
+import org.example.cocktailcraft.data_access.FileUserDataAccessObject;
+import org.example.cocktailcraft.data_access.UserDataAccess;
 import org.example.cocktailcraft.data_access.InMemorySessionDataAccessObject;
 import org.example.cocktailcraft.data_access.SearchCocktailDataAccessObject;
+import org.example.cocktailcraft.data_access.remote.WikimediaApiClient;
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.User;
 import org.example.cocktailcraft.interface_adapter.click.ClickController;
@@ -13,6 +16,8 @@ import org.example.cocktailcraft.interface_adapter.click.ClickViewModel;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteController;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouritePresenter;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteViewModel;
+import org.example.cocktailcraft.interface_adapter.ingredient_information.IngredientInformationController;
+import org.example.cocktailcraft.interface_adapter.ingredient_information.IngredientInformationViewModel;
 import org.example.cocktailcraft.interface_adapter.search.SearchController;
 import org.example.cocktailcraft.interface_adapter.search.SearchPresenter;
 import org.example.cocktailcraft.interface_adapter.search.SearchViewModel;
@@ -24,6 +29,8 @@ import org.example.cocktailcraft.use_case.favourite.FavouriteDataAccessInterface
 import org.example.cocktailcraft.use_case.favourite.FavouriteInputBoundary;
 import org.example.cocktailcraft.use_case.favourite.FavouriteInteractor;
 import org.example.cocktailcraft.use_case.favourite.FavouriteOutputBoundary;
+import org.example.cocktailcraft.use_case.ingredient_information.IngredientInformationDataAccessInterface;
+import org.example.cocktailcraft.use_case.ingredient_information.IngredientInformationInteractor;
 import org.example.cocktailcraft.use_case.search.SearchDataAccessInterface;
 import org.example.cocktailcraft.use_case.search.SearchInputBoundary;
 import org.example.cocktailcraft.use_case.search.SearchInteractor;
@@ -31,6 +38,7 @@ import org.example.cocktailcraft.use_case.search.SearchOutputBoundary;
 import org.example.cocktailcraft.view.browse.MainPageView;
 import org.example.cocktailcraft.view.click.ClickView;
 import org.example.cocktailcraft.view.favourite.FavouriteView;
+import org.example.cocktailcraft.view.ingredient_information.IngredientInformationView;
 import org.example.cocktailcraft.view.search.SearchView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
@@ -81,6 +89,7 @@ import org.example.cocktailcraft.use_case.logout.LogoutInteractor;
 
 import java.util.List;
 import java.nio.file.Path;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -91,7 +100,7 @@ public class AppBuilder {
     private final I18n i18n;
     private final CocktailJsonReader catalogReader;
 
-    private final InMemoryUserDataAccessObject userDataAccessObject;
+    private final UserDataAccess userDataAccessObject;
     private final InMemorySessionDataAccessObject sessionDataAccessObject;
 
     private SearchViewModel searchViewModel;
@@ -137,6 +146,14 @@ public class AppBuilder {
     }
 
     public AppBuilder(Language language) {
+        this(language, InMemoryUserDataAccessObject::new);
+    }
+
+    public AppBuilder(Language language, Path accountFile) {
+        this(language, catalog -> new FileUserDataAccessObject(accountFile, catalog));
+    }
+
+    private AppBuilder(Language language, Function<CocktailJsonReader, UserDataAccess> userStorage) {
         i18n = new I18n(language);
 
         RecipeTranslations translations =
@@ -144,8 +161,7 @@ public class AppBuilder {
 
         catalogReader = new CocktailJsonReader(translations::translate);
 
-        userDataAccessObject =
-                new InMemoryUserDataAccessObject(catalogReader);
+        userDataAccessObject = userStorage.apply(catalogReader);
 
         sessionDataAccessObject =
                 new InMemorySessionDataAccessObject();
@@ -178,8 +194,18 @@ public class AppBuilder {
     }
 
     public AppBuilder addClickUseCase() {
+        return addClickUseCase(new WikimediaApiClient());
+    }
+
+    AppBuilder addClickUseCase(IngredientInformationDataAccessInterface ingredientDataAccess) {
         clickViewModel = new ClickViewModel();
         clickView = new ClickView(clickViewModel, i18n);
+        final IngredientInformationViewModel ingredientViewModel = new IngredientInformationViewModel();
+        final IngredientInformationController ingredientController = new IngredientInformationController(
+                presenter -> new IngredientInformationInteractor(ingredientDataAccess, presenter),
+                WikimediaApiClient::supportsIngredient, ingredientViewModel);
+        clickView.setIngredientInformationView(
+                new IngredientInformationView(ingredientController, ingredientViewModel, i18n));
 
         final ClickDataAccessInterface clickDataAccessObject = catalogReader;
 
@@ -611,6 +637,9 @@ public class AppBuilder {
 
     /** Shows one page; the sidebar is only shown on pages used after signing in. */
     private void showPage(String page) {
+        if (!"home".equals(page)) {
+            mainPageView.closeIngredientInformation();
+        }
         cardLayout.show(pages, page);
         final boolean accountPage = "login".equals(page) || "signup".equals(page);
         sidebar.setVisible(!accountPage);

@@ -8,6 +8,10 @@ import org.example.cocktailcraft.use_case.favourite.FavouriteOutputBoundary;
 import org.example.cocktailcraft.use_case.favourite.FavouriteOutputData;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,6 +93,26 @@ class FavouriteInteractorTest {
         assertTrue(presenter.successCalled);
         assertFalse(presenter.failCalled);
         assertFalse(presenter.outputData.getIsFavourite());
+    }
+
+    @Test
+    void failedRemovalLeavesActiveFavouritesInTheirOriginalOrder() {
+        final User user = new User("user1", "Alice", List.of("first", "middle", "last"));
+        final FakeFavouriteDataAccessObject dao = new FakeFavouriteDataAccessObject(true) {
+            @Override
+            public void save(User candidate) {
+                assertEquals(List.of("first", "last"), candidate.getFavourite());
+                throw new UncheckedIOException(new IOException("synthetic write failure"));
+            }
+        };
+        final FakeFavouritePresenter presenter = new FakeFavouritePresenter();
+
+        new FavouriteInteractor(dao, presenter).execute(new FavouriteInputData(user, "middle"));
+
+        assertEquals(List.of("first", "middle", "last"), user.getFavourite());
+        assertFalse(presenter.successCalled);
+        assertTrue(presenter.failCalled);
+        assertEquals("Unable to save favourites. Please try again.", presenter.errorMessage);
     }
 
     private static class FakeFavouriteDataAccessObject

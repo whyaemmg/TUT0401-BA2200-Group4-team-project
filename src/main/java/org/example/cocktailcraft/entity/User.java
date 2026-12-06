@@ -8,9 +8,13 @@ public class User {
     private final List<String> favourite;
 
     public User(String id, String name) {
+        this(id, name, List.of());
+    }
+
+    public User(String id, String name, List<String> favourites) {
         this.id = id;
         this.name = name;
-        this.favourite = new ArrayList<>();
+        this.favourite = new ArrayList<>(favourites);
     }
 
     public String getId() {

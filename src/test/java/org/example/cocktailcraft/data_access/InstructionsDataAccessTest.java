@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.example.cocktailcraft.entity.Cocktail;
 import org.example.cocktailcraft.entity.CustomRecipe;
 import org.example.cocktailcraft.entity.RecipeIngredient;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InstructionsDataAccessTest {
@@ -47,7 +51,7 @@ class InstructionsDataAccessTest {
 
         FileCustomRecipeDataAccessObject reloaded = new FileCustomRecipeDataAccessObject(file);
         assertEquals(edited, reloaded.findById("custom-001").orElseThrow().getInstructions());
-        assertEquals(1, com.google.gson.JsonParser.parseString(Files.readString(file))
+        assertEquals(1, JsonParser.parseString(Files.readString(file))
                 .getAsJsonArray().size());
     }
 
@@ -61,11 +65,41 @@ class InstructionsDataAccessTest {
         FileCustomRecipeDataAccessObject dao = new FileCustomRecipeDataAccessObject(file);
         CustomRecipe old = dao.findById("custom-001").orElseThrow();
         assertEquals("", old.getInstructions());
-        assertEquals("Sugar", old.getIngredients().get(0).getName());
+        RecipeIngredient ingredient = old.getIngredients().get(0);
+        assertEquals("Sugar", ingredient.getName());
+        assertEquals("1", ingredient.getAmount());
+        assertEquals("tsp", ingredient.getUnit());
+        assertNull(ingredient.getCatalogId());
         dao.save(recipe("Stir with ice."));
         assertEquals("Stir with ice.", new FileCustomRecipeDataAccessObject(file)
                 .findById("custom-001").orElseThrow().getInstructions());
         assertTrue(Files.readString(file).contains("instructions"));
+    }
+
+    @Test
+    void savesTheExistingIngredientSchemaEvenWhenACatalogIdIsPresent() throws IOException {
+        final Path file = directory.resolve("ingredient-schema.json");
+        final RecipeIngredient ingredient = new RecipeIngredient("Ginger", "1", "piece", "ginger");
+        assertEquals("ginger", ingredient.getCatalogId());
+        final CustomRecipe recipe = new CustomRecipe("custom-001", "user-001", "sample", "My recipe",
+                List.of(ingredient), "Stir.");
+        new FileCustomRecipeDataAccessObject(file).save(recipe);
+
+        final JsonObject storedRecipe = JsonParser.parseString(Files.readString(file)).getAsJsonArray()
+                .get(0).getAsJsonObject();
+        final JsonObject storedIngredient = storedRecipe.getAsJsonArray("ingredients").get(0).getAsJsonObject();
+        assertEquals(Set.of("ingredient", "amount", "unit"), storedIngredient.keySet());
+        assertEquals("Ginger", storedIngredient.get("ingredient").getAsString());
+        assertEquals("1", storedIngredient.get("amount").getAsString());
+        assertEquals("piece", storedIngredient.get("unit").getAsString());
+
+        final CustomRecipe reloaded = new FileCustomRecipeDataAccessObject(file)
+                .findById(recipe.getId()).orElseThrow();
+        final RecipeIngredient loadedIngredient = reloaded.getIngredients().get(0);
+        assertEquals(ingredient.getName(), loadedIngredient.getName());
+        assertEquals(ingredient.getAmount(), loadedIngredient.getAmount());
+        assertEquals(ingredient.getUnit(), loadedIngredient.getUnit());
+        assertNull(loadedIngredient.getCatalogId());
     }
 
     private CustomRecipe recipe(String instructions) {

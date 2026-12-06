@@ -105,6 +105,7 @@ public class MainPageView extends JPanel {
         cocktailList.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 int index = cocktailList.getSelectedIndex();
+                clickView.clearCatalogIngredients();
 
                 if (index == -1) {
                     selectedCocktail = null;
@@ -124,6 +125,7 @@ public class MainPageView extends JPanel {
                 }
                 showDetails();
                 clickController.execute(selectedCocktail.getId());
+                clickView.setCatalogIngredients(selectedCocktail.getIngredients());
             }
         });
 
@@ -234,6 +236,7 @@ public class MainPageView extends JPanel {
     }
 
     public void setCurrentUser(User user) {
+        closeIngredientInformation();
         this.currentUser = user;
 
         if (favouriteView != null) {
@@ -246,6 +249,10 @@ public class MainPageView extends JPanel {
 
     public User getCurrentUser() {
         return currentUser;
+    }
+
+    public void closeIngredientInformation() {
+        clickView.closeIngredientInformation();
     }
 
     public void setCustomizeAction(Consumer<Cocktail> action) {

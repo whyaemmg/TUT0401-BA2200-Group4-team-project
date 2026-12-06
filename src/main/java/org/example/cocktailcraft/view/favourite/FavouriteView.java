@@ -1,6 +1,5 @@
 package org.example.cocktailcraft.view.favourite;
 
-
 import org.example.cocktailcraft.entity.User;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteController;
 import org.example.cocktailcraft.interface_adapter.favourite.FavouriteState;
@@ -34,7 +33,6 @@ public class FavouriteView extends JPanel implements FavouriteViewModelListener 
     public FavouriteView(FavouriteViewModel favouriteViewModel) {
         this(favouriteViewModel, new I18n(Language.ENGLISH));
     }
-
     public FavouriteView(FavouriteViewModel favouriteViewModel, I18n i18n) {
         super(new BorderLayout(0, 4));
         this.favouriteViewModel = favouriteViewModel;
@@ -67,7 +65,7 @@ public class FavouriteView extends JPanel implements FavouriteViewModelListener 
         FavouriteState state = favouriteViewModel.getState();
         String error = state.getFavouriteError();
         if (error != null) {
-            errorLabel.setText(error);
+            errorLabel.setText(i18n.message(error));
         } else {
             errorLabel.setText("");
             showFavourite(state.isFavourite());

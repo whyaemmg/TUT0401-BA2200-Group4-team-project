@@ -85,12 +85,14 @@ public class CocktailJsonReader
 
             for (JsonElement element : json.getAsJsonArray("ingredients")) {
                 JsonObject ingredient = element.getAsJsonObject();
-                baseSpirits.addAll(readBaseSpirits(ingredient.get("_id").getAsString()));
+                String catalogId = ingredient.get("_id").getAsString();
+                baseSpirits.addAll(readBaseSpirits(catalogId));
 
                 ingredients.add(new RecipeIngredient(
                         ingredient.get("name").getAsString(),
                         ingredient.get("amount").getAsString(),
-                        ingredient.get("units").getAsString()
+                        ingredient.get("units").getAsString(),
+                        catalogId
                 ));
             }
 
