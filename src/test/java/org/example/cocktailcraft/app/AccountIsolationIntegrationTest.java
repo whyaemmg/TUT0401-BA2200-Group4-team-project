@@ -401,12 +401,70 @@ class AccountIsolationIntegrationTest {
         });
     }
 
-    private JFrame createApplication() {
+    @Test
+    void accountsAndPersonalDataSurviveApplicationRestart() throws Exception {
+        final Path accountFile = tempDir.resolve("users.json");
+        final List<String> savedFavourites = new ArrayList<>();
+
+        withApplication(accountFile, application -> {
+            registerAndLogin(application, "Alice");
+            favouriteAt(application, 1);
+            favouriteAt(application, 0);
+            saveCustomRecipe(application, "Alice Restart Recipe");
+            final ProfileView profile = openProfile(application);
+            savedFavourites.addAll(getProfileListContents(profile, 0));
+            assertEquals(2, savedFavourites.size());
+            assertEquals(List.of("Alice Restart Recipe"), getProfileListContents(profile, 1));
+
+            logout(application);
+            registerAndLogin(application, "Bob");
+            favouriteAt(application, 2);
+            final ProfileView bobProfile = openProfile(application);
+            assertEquals(1, getProfileListContents(bobProfile, 0).size());
+            assertTrue(getProfileListContents(bobProfile, 1).isEmpty());
+        });
+
+        withApplication(accountFile, application -> {
+            final MainPageView home = find(application, MainPageView.class, null);
+            assertTrue(find(application, LoginView.class, null).isVisible());
+            assertFalse(home.isVisible());
+            assertFalse(find(application, JButton.class, "Profile").isEnabled());
+
+            login(application, "Bob");
+            final ProfileView profile = openProfile(application);
+            final List<String> bobFavourites = getProfileListContents(profile, 0);
+            assertEquals(1, bobFavourites.size());
+            assertFalse(savedFavourites.contains(bobFavourites.get(0)));
+            assertTrue(getProfileListContents(profile, 1).isEmpty());
+
+            logout(application);
+            login(application, "Alice");
+            openProfile(application);
+            assertEquals(savedFavourites, getProfileListContents(profile, 0));
+            assertEquals(List.of("Alice Restart Recipe"), getProfileListContents(profile, 1));
+            final ViewCustomRecipeView details = openRecipeDetails(profile, 0);
+            assertRecipeDetails(details, "Alice Restart Recipe", "Bob");
+        });
+    }
+
+    private void favouriteAt(JFrame application, int index) {
+        final MainPageView home = find(application, MainPageView.class, null);
+        find(home, JList.class, null).setSelectedIndex(index);
+        final FavouriteView favourite = find(home, FavouriteView.class, null);
+        final JButton button = find(favourite, JButton.class, null);
+        assertEquals("♡", button.getText());
+        button.doClick(0);
+        assertEquals("♥", button.getText());
+    }
+
+    private JFrame createApplication(Path accountFile) {
         final FileCustomRecipeDataAccessObject recipeDAO =
                 new FileCustomRecipeDataAccessObject(
                         tempDir.resolve("custom-recipes.json"));
 
-        return new AppBuilder(Language.ENGLISH)
+        final AppBuilder builder = accountFile == null
+                ? new AppBuilder(Language.ENGLISH) : new AppBuilder(Language.ENGLISH, accountFile);
+        return builder
                 .addSearchView()
                 .addSearchUseCase()
                 .addClickUseCase()
@@ -423,12 +481,15 @@ class AccountIsolationIntegrationTest {
 
     private void withApplication(
             Consumer<JFrame> testAction) throws Exception {
+        withApplication(null, testAction);
+    }
 
+    private void withApplication(Path accountFile, Consumer<JFrame> testAction) throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(),
                 "Requires a graphical environment");
 
         SwingUtilities.invokeAndWait(() -> {
-            final JFrame application = createApplication();
+            final JFrame application = createApplication(accountFile);
 
             try {
                 testAction.accept(application);

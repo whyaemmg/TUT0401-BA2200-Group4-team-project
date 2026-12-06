@@ -1,5 +1,7 @@
 package org.example.cocktailcraft.view.click;
 
+import org.example.cocktailcraft.entity.RecipeIngredient;
+import org.example.cocktailcraft.view.ingredient_information.IngredientInformationView;
 import org.example.cocktailcraft.view.language.I18n;
 import org.example.cocktailcraft.view.language.Language;
 import org.example.cocktailcraft.view.style.ScrollablePanel;
@@ -30,6 +32,9 @@ public class ClickView extends JPanel implements ClickViewModelListener {
     private final JLabel errorLabel;
     private final JTextArea ingredientsArea;
     private final JTextArea instructionsArea;
+    private final JPanel details = new ScrollablePanel();
+    private IngredientInformationView ingredientInformationView;
+    private boolean catalogDetailsLoaded;
 
     public ClickView(ClickViewModel clickViewModel) {
         this(clickViewModel, new I18n(Language.ENGLISH));
@@ -51,7 +56,6 @@ public class ClickView extends JPanel implements ClickViewModelListener {
         errorLabel.setForeground(Theme.DANGER);
         instructionsArea.getAccessibleContext().setAccessibleName(i18n.text("instructions"));
 
-        JPanel details = new ScrollablePanel();
         details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
         details.add(heading(i18n.text("ingredients.label")));
         details.add(ingredientsArea);
@@ -103,15 +107,41 @@ public class ClickView extends JPanel implements ClickViewModelListener {
         title.setVisible(visible);
     }
 
+    public void setIngredientInformationView(IngredientInformationView view) {
+        ingredientInformationView = view;
+        details.add(view, 2);
+    }
+
+    public void clearCatalogIngredients() {
+        catalogDetailsLoaded = false;
+        if (ingredientInformationView != null) {
+            ingredientInformationView.setIngredients(List.of());
+        }
+    }
+
+    public void setCatalogIngredients(List<RecipeIngredient> ingredients) {
+        if (catalogDetailsLoaded && ingredientInformationView != null) {
+            ingredientInformationView.setIngredients(ingredients);
+        }
+    }
+
+    public void closeIngredientInformation() {
+        if (ingredientInformationView != null) {
+            ingredientInformationView.clearLookup();
+        }
+    }
+
     @Override
     public void stateChanged() {
         ClickState state = clickViewModel.getState();
         String error = state.getCocktailError();
         if (error != null) {
+            clearCatalogIngredients();
             errorLabel.setText(i18n.message(error));
             ingredientsArea.setText("");
             instructionsArea.setText("");
         } else {
+            catalogDetailsLoaded = true;
             errorLabel.setText("");
             List<String> ingredients = state.getIngredients();
             ingredientsArea.setText(String.join("\n", ingredients));

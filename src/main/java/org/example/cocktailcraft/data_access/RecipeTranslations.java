@@ -40,7 +40,7 @@ public final class RecipeTranslations {
         }
         List<RecipeIngredient> ingredients = cocktail.getIngredients().stream()
                 .map(item -> new RecipeIngredient(lookup("ingredients", item.getName()), item.getAmount(),
-                        translateUnit(item)))
+                        translateUnit(item), item.getCatalogId()))
                 .collect(Collectors.toList());
         return new Cocktail(cocktail.getId(), lookup("names", cocktail.getName()), ingredients,
                 cocktail.getTags(), lookup("instructions", cocktail.getInstructions()), cocktail.getAbv(),

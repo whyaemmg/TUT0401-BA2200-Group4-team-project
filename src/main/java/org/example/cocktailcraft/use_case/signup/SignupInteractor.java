@@ -1,5 +1,7 @@
 package org.example.cocktailcraft.use_case.signup;
 
+import java.io.UncheckedIOException;
+
 public class SignupInteractor implements SignupInputBoundary {
 
     private final SignupDataAccessInterface userDataAccess;
@@ -35,7 +37,12 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        userDataAccess.createUser(username, password);
+        try {
+            userDataAccess.createUser(username, password);
+        } catch (UncheckedIOException exception) {
+            presenter.prepareFailView("Unable to save the account. Please try again.");
+            return;
+        }
 
         SignupOutputData outputData = new SignupOutputData(username);
         presenter.prepareSuccessView(outputData);

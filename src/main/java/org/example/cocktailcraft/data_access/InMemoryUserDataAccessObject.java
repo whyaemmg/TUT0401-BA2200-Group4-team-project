@@ -5,17 +5,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.example.cocktailcraft.entity.User;
-import org.example.cocktailcraft.use_case.favourite.FavouriteDataAccessInterface;
-import org.example.cocktailcraft.use_case.signup.SignupDataAccessInterface;
-import org.example.cocktailcraft.use_case.login.LoginDataAccessInterface;
 
-import org.example.cocktailcraft.use_case.profile.ProfileDataAccessInterface;
-
-public class InMemoryUserDataAccessObject
-        implements SignupDataAccessInterface,
-        LoginDataAccessInterface,
-        FavouriteDataAccessInterface,
-        ProfileDataAccessInterface {
+public class InMemoryUserDataAccessObject implements UserDataAccess {
 
     private final Map<String, User> users = new HashMap<>();
     private final Map<String, String> passwordHashes = new HashMap<>();

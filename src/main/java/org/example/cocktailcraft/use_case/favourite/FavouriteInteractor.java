@@ -1,5 +1,7 @@
 package org.example.cocktailcraft.use_case.favourite;
 
+import java.io.UncheckedIOException;
+
 import org.example.cocktailcraft.entity.User;
 
 public class FavouriteInteractor implements FavouriteInputBoundary {
@@ -18,12 +20,19 @@ public class FavouriteInteractor implements FavouriteInputBoundary {
         final String cocktailID = favouriteInputData.getCocktailID();
         if (!favouriteDataAccessObject.existsByID(cocktailID)) {
             favouritePresenter.prepareFailView(cocktailID + ": Cocktail does not exist.");
-        } else {
-            user.favourite(cocktailID);
-            favouriteDataAccessObject.save(user);
-
-            final FavouriteOutputData favouriteOutputData = new FavouriteOutputData(user.isFavourite(cocktailID));
-            favouritePresenter.prepareSuccessView(favouriteOutputData);
+            return;
         }
+
+        final User updated = new User(user.getId(), user.getName(), user.getFavourite());
+        updated.favourite(cocktailID);
+        try {
+            favouriteDataAccessObject.save(updated);
+        } catch (UncheckedIOException exception) {
+            favouritePresenter.prepareFailView("Unable to save favourites. Please try again.");
+            return;
+        }
+
+        user.favourite(cocktailID);
+        favouritePresenter.prepareSuccessView(new FavouriteOutputData(user.isFavourite(cocktailID)));
     }
 }
