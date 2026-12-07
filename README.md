@@ -417,31 +417,99 @@ paths the same when restarting.
 
 ### UML Class Diagram
 
-Application startup and page structure:
+#### Application startup
+
+`Main` installs the theme, asks for a language, and uses `AppBuilder` to assemble the window.
+The diagrams show selected members. `+` means public, `-` means private, and underlined members are static.
 
 ```mermaid
 classDiagram
-    class Main
-    class Theme
-    class LanguageSelection
-    class AppBuilder
-    class SidebarView
-    class LoginView
-    class SignupView
-    class MainPageView
-    class SearchView
-    class ProfileView
-    class CustomizeView
-    Main ..> Theme : installs FlatLaf look and feel
-    Main ..> LanguageSelection : asks for EN / 中文 / FR
-    Main ..> AppBuilder : wires use cases on Swing EDT
-    AppBuilder ..> SidebarView : constructs
+    class Main {
+        +main(String[] args) void$
+        -start() void$
+    }
+    class Theme {
+        +install() void$
+    }
+    class LanguageSelection {
+        +choose(Component parent) Language$
+    }
+    class AppBuilder {
+        -I18n i18n
+        -UserDataAccess userDataAccessObject
+        +build() JFrame
+    }
+    Main ..> Theme : installs
+    Main ..> LanguageSelection : chooses language
+    Main ..> AppBuilder : builds window
+```
+
+#### Accounts and navigation
+
+```mermaid
+classDiagram
+    direction LR
+    class AppBuilder {
+        +addLoginUseCase() AppBuilder
+        +addSignupUseCase() AppBuilder
+        +addProfileUseCase() AppBuilder
+        +build() JFrame
+    }
+    class LoginView {
+        -LoginController loginController
+        -login() void
+        +clearForm() void
+    }
+    class SignupView {
+        -SignupController signupController
+        -signup() void
+        +clearForm() void
+    }
+    class ProfileView {
+        -ProfileViewModel profileViewModel
+        +showFavourites() void
+        +showCustomRecipes() void
+    }
+    class SidebarView {
+        -boolean signedIn
+        +setActive(Destination active) void
+        +setSignedInUser(String username) void
+    }
     AppBuilder ..> LoginView : constructs
     AppBuilder ..> SignupView : constructs
-    AppBuilder ..> MainPageView : constructs
     AppBuilder ..> ProfileView : constructs
+    AppBuilder ..> SidebarView : constructs
+```
+
+#### Browsing, searching, and customizing recipes
+
+```mermaid
+classDiagram
+    direction LR
+    class AppBuilder {
+        +addMainPageView() AppBuilder
+        +addSearchView() AppBuilder
+        +addCustomizeUseCase() AppBuilder
+    }
+    class MainPageView {
+        -List~Cocktail~ displayedCocktails
+        -Cocktail selectedCocktail
+        -showDetails() void
+    }
+    class SearchView {
+        -SearchController searchController
+        -search() void
+        +getSelectedBaseSpirits() Set~Tags.BaseSpirit~
+    }
+    class CustomizeView {
+        -CustomizeController controller
+        -DefaultTableModel ingredientModel
+        -saveRecipe() void
+    }
+    AppBuilder ..> MainPageView : constructs
+    AppBuilder ..> SearchView : constructs
     AppBuilder ..> CustomizeView : constructs
-    MainPageView o-- SearchView : search bar and tag filters
+    MainPageView o-- SearchView : contains search controls
 ```
 
 In Clean Architecture, the view sends input through a controller to an interactor.
