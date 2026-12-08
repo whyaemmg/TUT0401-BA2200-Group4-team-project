@@ -521,6 +521,13 @@ HTTP. `FileUserDataAccessObject` implements `UserDataAccess` for signup, login,
 favourites, and Profile. `WikimediaApiClient` implements
 `IngredientInformationDataAccessInterface`. `AppBuilder` supplies both implementations.
 
+### Click Cocktail
+![Click UML](docs/ClickUML.png)
+
+### Favourite Cocktail
+![Favourite UML](docs/FavouriteUML.png)
+
+
 ### Sequence Diagrams
 
 ```mermaid
