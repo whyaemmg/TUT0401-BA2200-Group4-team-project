@@ -539,6 +539,12 @@ sequenceDiagram
     EDT->>Window: setVisible(true)
 ```
 
+### Click Cocktail
+![Click Sequence Diagram](docs/ClickSequence.png)
+
+### Favourite Cocktail
+![Favourite Sequence Diagram](docs/FavouriteSequence.png)
+
 The Search sequence is documented in [Search architecture](docs/ARCHITECTURE.md#search--filter).
 
 ---
