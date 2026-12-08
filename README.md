@@ -521,11 +521,19 @@ HTTP. `FileUserDataAccessObject` implements `UserDataAccess` for signup, login,
 favourites, and Profile. `WikimediaApiClient` implements
 `IngredientInformationDataAccessInterface`. `AppBuilder` supplies both implementations.
 
-### Click Cocktail
+<details>
+<summary><strong>Click Cocktail – View UML</strong></summary>
+
 ![Click UML](docs/ClickUML.png)
 
-### Favourite Cocktail
+</details>
+
+<details>
+<summary><strong>Favourite Cocktail – View UML</strong></summary>
+
 ![Favourite UML](docs/FavouriteUML.png)
+
+</details>
 
 
 ### Sequence Diagrams
@@ -547,10 +555,22 @@ sequenceDiagram
 ```
 
 ### Click Cocktail
+
+<details>
+<summary>Click to expand</summary>
+
 ![Click Sequence Diagram](docs/ClickSequence.png)
 
+</details>
+
 ### Favourite Cocktail
+
+<details>
+<summary>Click to expand</summary>
+
 ![Favourite Sequence Diagram](docs/FavouriteSequence.png)
+
+</details>
 
 The Search sequence is documented in [Search architecture](docs/ARCHITECTURE.md#search--filter).
 
