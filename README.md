@@ -501,6 +501,8 @@ classDiagram
         -SearchController searchController
         -search() void
         +getSelectedBaseSpirits() Set~Tags.BaseSpirit~
+        +getSelectedFlavors() Set~Tags.Flavor~
+        +getSelectedAlcoholRanges() Set~Tags.AlcoholRange~
     }
     class CustomizeView {
         -CustomizeController controller
@@ -521,6 +523,161 @@ Dependency Inversion means the use cases depend on interfaces for storage and
 HTTP. `FileUserDataAccessObject` implements `UserDataAccess` for signup, login,
 favourites, and Profile. `WikimediaApiClient` implements
 `IngredientInformationDataAccessInterface`. `AppBuilder` supplies both implementations.
+
+#### Search and Filter (Qinli)
+
+<details>
+<summary>Search criteria, use case, and catalog access</summary>
+
+The controller passes the selected criteria to the interactor in one request. The interactor builds a filter and applies it to each cocktail. The catalog adapter keeps the successfully loaded recipes in its `cocktails` field. In the diagrams, `~` marks package-private methods. The enum types `BaseSpirit`, `Flavor`, and `AlcoholRange` belong to `Tags`.
+
+```mermaid
+classDiagram
+    class SearchController {
+        -SearchInputBoundary searchInteractor
+        +execute(String name, Set~BaseSpirit~ baseSpirits) void
+        +execute(String name, Set~BaseSpirit~ baseSpirits, Set~Flavor~ flavors, Set~AlcoholRange~ alcoholRanges) void
+        +clear() void
+    }
+    class SearchInputData {
+        -String name
+        -Set~BaseSpirit~ baseSpirits
+        -Set~Flavor~ flavors
+        -Set~AlcoholRange~ alcoholRanges
+        ~getName() String
+        ~getBaseSpirits() Set~BaseSpirit~
+        ~getFlavors() Set~Flavor~
+        ~getAlcoholRanges() Set~AlcoholRange~
+    }
+    class SearchInputBoundary {
+        <<interface>>
+        +execute(SearchInputData searchInputData) void
+        +clear() void
+    }
+    class SearchInteractor {
+        -SearchDataAccessInterface searchDataAccessObject
+        -SearchOutputBoundary searchPresenter
+        +execute(SearchInputData searchInputData) void
+        +clear() void
+        -buildFilter(SearchInputData input) CocktailFilter
+    }
+    class SearchDataAccessInterface {
+        <<interface>>
+        +getAllCocktails() List~Cocktail~
+    }
+    class SearchCocktailDataAccessObject {
+        -CocktailJsonReader reader
+        -List~Cocktail~ cocktails
+        +getAllCocktails() List~Cocktail~
+    }
+    class CocktailJsonReader {
+        +readAll() List~Cocktail~
+    }
+    SearchController --> SearchInputBoundary
+    SearchController ..> SearchInputData : creates
+    SearchInteractor ..|> SearchInputBoundary
+    SearchInteractor --> SearchDataAccessInterface
+    SearchInteractor --> SearchOutputBoundary
+    SearchCocktailDataAccessObject ..|> SearchDataAccessInterface
+    SearchCocktailDataAccessObject --> CocktailJsonReader
+```
+
+</details>
+
+<details>
+<summary>Composite filters</summary>
+
+`SearchInteractor.buildFilter()` places the name filter and each selected category under an `AndFilter`. Each selected category contains an `OrFilter`, so a recipe can match any selected option in that category.
+
+```mermaid
+classDiagram
+    class CocktailFilter {
+        <<interface>>
+        +matches(Cocktail cocktail) boolean
+    }
+    class AndFilter {
+        -List~CocktailFilter~ children
+    }
+    class OrFilter {
+        -List~CocktailFilter~ children
+    }
+    class NameFilter {
+        -String[] keywords
+    }
+    class BaseSpiritFilter {
+        -BaseSpirit spirit
+    }
+    class FlavorFilter {
+        -Flavor flavor
+    }
+    class AlcoholRangeFilter {
+        -AlcoholRange range
+    }
+    CocktailFilter <|.. AndFilter
+    CocktailFilter <|.. OrFilter
+    CocktailFilter <|.. NameFilter
+    CocktailFilter <|.. BaseSpiritFilter
+    CocktailFilter <|.. FlavorFilter
+    CocktailFilter <|.. AlcoholRangeFilter
+    AndFilter o-- CocktailFilter : children
+    OrFilter o-- CocktailFilter : children
+```
+
+</details>
+
+<details>
+<summary>Search results and display state</summary>
+
+```mermaid
+classDiagram
+    class SearchOutputBoundary {
+        <<interface>>
+        +prepareSuccessView(SearchOutputData outputData) void
+        +prepareFailureView(String errorMessage) void
+    }
+    class SearchOutputData {
+        -List~Cocktail~ results
+        -boolean searchPerformed
+        +getResults() List~Cocktail~
+        +isSearchPerformed() boolean
+    }
+    class SearchPresenter {
+        -SearchViewModel searchViewModel
+        +prepareSuccessView(SearchOutputData searchOutputData) void
+        +prepareFailureView(String errorMessage) void
+    }
+    class SearchViewModel {
+        -List~SearchViewModelListener~ listeners
+        -SearchState state
+        +getState() SearchState
+        +setState(SearchState state) void
+        +addListener(SearchViewModelListener listener) void
+        +notifyStateChanged() void
+    }
+    class SearchState {
+        -List~Cocktail~ results
+        -String errorMessage
+        -boolean searchPerformed
+        +getResults() List~Cocktail~
+        +setResults(List~Cocktail~ results) void
+        +getErrorMessage() String
+        +setErrorMessage(String errorMessage) void
+        +isSearchPerformed() boolean
+        +setSearchPerformed(boolean searchPerformed) void
+    }
+    class SearchViewModelListener {
+        <<interface>>
+        +stateChanged() void
+    }
+    SearchOutputBoundary ..> SearchOutputData
+    SearchPresenter ..|> SearchOutputBoundary
+    SearchPresenter --> SearchViewModel
+    SearchViewModel --> SearchState
+    SearchViewModel --> SearchViewModelListener : notifies
+    MainPageView ..> SearchViewModelListener : registers callback
+```
+
+</details>
 
 <details>
 <summary><strong>Click Cocktail – View UML</strong></summary>
@@ -573,7 +730,58 @@ sequenceDiagram
 
 </details>
 
-The Search sequence is documented in [Search architecture](docs/ARCHITECTURE.md#search--filter).
+### Search and Filter (Qinli)
+
+<details>
+<summary>Search, catalog loading, and result display</summary>
+
+At startup, `AppBuilder` calls `SearchController.clear()` to load the full catalog. A successful load fills the cache. Subsequent searches and Clear reuse that list. If loading fails, the next request can retry.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant View as SearchView
+    participant C as SearchController
+    participant I as SearchInteractor
+    participant D as SearchCocktailDataAccessObject
+    participant R as CocktailJsonReader
+    participant F as CocktailFilter
+    participant P as SearchPresenter
+    participant M as SearchViewModel
+    participant Home as MainPageView callback
+    User->>View: Click Search or press Enter
+    View->>C: execute(name, baseSpirits, flavors, alcoholRanges)
+    C->>I: execute(new SearchInputData(...))
+    alt All criteria empty
+        I->>P: prepareFailureView(missing input message)
+    else At least one criterion
+        I->>D: getAllCocktails()
+        opt Catalog not cached
+            D->>R: readAll()
+            R-->>D: Recipes or read exception
+        end
+        alt Catalog available
+            D-->>I: Cached list of cocktails
+            I->>I: buildFilter(input)
+            loop Each cocktail in the catalog
+                I->>F: matches(cocktail)
+                F-->>I: true or false
+            end
+            I->>P: prepareSuccessView(new SearchOutputData(results))
+        else Read failed
+            D-->>I: Read exception
+            I->>P: prepareFailureView(catalog error message)
+        end
+    end
+    P->>M: setState(state)
+    P->>M: notifyStateChanged()
+    M->>Home: stateChanged()
+    Home->>M: getState()
+    M-->>Home: SearchState
+    Home-->>User: Matching recipes, no matches, or error
+```
+
+</details>
 
 ---
 
